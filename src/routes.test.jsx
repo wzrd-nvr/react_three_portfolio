@@ -91,12 +91,15 @@ test('the current page is marked with aria-current and no other page is', () => 
 });
 
 test('a page with sections shows section links, linked by hash, on its second ring', () => {
+  vi.useFakeTimers();
   renderAt('/resume');
   const { toggle, menu } = siteMenu();
   fireEvent.click(toggle);
   expect(within(menu).queryByRole('list', { name: 'About sections' })).not.toBeInTheDocument();
 
-  fireEvent.mouseEnter(within(menu).getByRole('link', { name: 'About' }));
+  fireEvent.pointerEnter(within(menu).getByRole('link', { name: 'About' }), { pointerType: 'mouse' });
+  act(() => vi.advanceTimersByTime(200));
+  vi.useRealTimers();
 
   const sections = within(menu).getByRole('list', { name: 'About sections' });
   expect(within(sections).getByRole('link', { name: 'Story' })).toHaveAttribute('href', '/about#story');
@@ -187,4 +190,61 @@ test('a mouse click on a page orb navigates at once', () => {
   fireEvent.click(projects, { detail: 1 });
 
   expect(window.location.pathname).toBe('/projects');
+});
+
+test('hovering the toggle opens the wheel without taking focus, and leaving it closes again', () => {
+  vi.useFakeTimers();
+  try {
+    renderAt('/about');
+    const { toggle, menu } = siteMenu();
+
+    fireEvent.pointerEnter(toggle, { pointerType: 'mouse' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    act(() => vi.advanceTimersByTime(200));
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(menu).not.toHaveAttribute('inert');
+    expect(menu.contains(document.activeElement)).toBe(false);
+
+    fireEvent.pointerLeave(toggle, { pointerType: 'mouse' });
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse', clientX: 1000, clientY: 10 });
+    act(() => vi.advanceTimersByTime(400));
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(menu).toHaveAttribute('inert');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('clicking the toggle after a hover-open keeps the wheel open when the pointer leaves', () => {
+  vi.useFakeTimers();
+  try {
+    renderAt('/about');
+    const { toggle } = siteMenu();
+
+    fireEvent.pointerEnter(toggle, { pointerType: 'mouse' });
+    act(() => vi.advanceTimersByTime(200));
+    fireEvent.click(toggle);
+    fireEvent.pointerMove(document.body, { pointerType: 'mouse', clientX: 1000, clientY: 10 });
+    act(() => vi.advanceTimersByTime(400));
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a pointer that only passes over the toggle does not open the wheel', () => {
+  vi.useFakeTimers();
+  try {
+    renderAt('/about');
+    const { toggle } = siteMenu();
+    fireEvent.pointerEnter(toggle, { pointerType: 'mouse' });
+    fireEvent.pointerLeave(toggle, { pointerType: 'mouse' });
+    act(() => vi.advanceTimersByTime(400));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  } finally {
+    vi.useRealTimers();
+  }
 });

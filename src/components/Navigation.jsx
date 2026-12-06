@@ -34,14 +34,14 @@ const Navigation = () => {
       
       <p
         aria-hidden={hasInteracted}
-        className={`absolute inset-x-0 bottom-[15%] max-md:bottom-[12.5rem] z-5 px-4 text-center text-[0.85rem] text-faint pointer-events-none transition-opacity duration-700 ease-out-quart ${
+        className={`absolute inset-x-0 bottom-[15%] max-md:bottom-[22%] z-5 px-4 text-center text-[0.85rem] text-faint pointer-events-none transition-opacity duration-700 ease-out-quart ${
           hasInteracted ? 'opacity-0' : 'opacity-100'
         }`}
       >
         Drag to turn the Earth · select a marker to open a section
       </p>
 
-      <div className="absolute w-full text-center z-5 bottom-[7%] max-md:bottom-[8.5rem] px-4 pointer-events-none">
+      <div className="absolute w-full text-center z-5 bottom-[7%] max-md:bottom-[12%] px-4 pointer-events-none">
         <p className="text-[1.2rem] max-md:text-[1rem] text-silver max-w-[800px] mx-auto">
           Exploring the infinite possibilities of technology
         </p>

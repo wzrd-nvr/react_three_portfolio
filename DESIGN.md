@@ -241,7 +241,7 @@ None. Interface elements carry no box shadows; separation comes from the surface
 
 ### Named Rules
 
-**The Real Light Rule.** Light, shadow and reflection belong to things that exist in 3D (the Earth, the sky, the brass instrument). Flat interface elements get a surface and a hairline, not glows, halos or decorative blur.
+**The Real Light Rule.** Light, shadow and reflection belong to things that exist in 3D (the Earth, the sky, the brass instrument). Flat interface elements get a surface and a hairline, not glows, halos or decorative blur. The one sanctioned glow is the light behind the orbit navigation's half-wheel: warm light from beyond the screen edge with faint rays, still under reduced motion, which the brass catches as rim light.
 
 ## Shapes
 
@@ -275,7 +275,7 @@ Engraved brass plates: solid gold for the one action that matters, outlines for 
 - **Error / Success:** Full-width banners above the form (5px radius, 16px padding): coral or emerald text on the same colour at 10% with a 50% hairline; success is `role="status"`, error `role="alert"`.
 
 ### Navigation
-- **Orbit navigation (signature):** A small brass wheel (hub, ring, eight spokes, eight orbs) fixed at the left edge, vertically centred, on every page; under 768px it moves to the bottom centre and opens upward, and the first tap on a page previews its sections. At rest it ticks once a second like a clock mechanism and stays still under reduced motion. Opening it expands the wheel into a large tilted orbit: the hub is Home and ring 1 holds About, Projects, Goals, Resume, Contact, Trading, GitHub and LinkedIn. Raising a page orb brings up a deeper ring 2 with that page's sections. Labels are plain text in the theme's light tokens with gold for the current page; the links underneath are real, keyboard-reachable elements.
+- **Orbit navigation (signature):** Closed, it is a plain gold three-line icon (44px target) at the left edge, vertically centred; under 768px it sits at top centre. Hovering (after a short dwell) or clicking opens a brass half-wheel whose hub, Home, is cut in half by the screen edge; the visible half carries the eight pages on its spokes. Choosing a page turns its spoke to the middle and a larger outer arc fans out with that page's sections. On phones the wheel hangs down from the top edge, and the first tap on a page previews its sections. Labels are plain light text with gold for the current page; the links underneath are real, keyboard-reachable elements.
 - **Globe markers:** On the home Earth, sections are small gold dots with short labels; they are buttons, and they fade out on the far side of the globe.
 
 ### Trading Readout (signature)

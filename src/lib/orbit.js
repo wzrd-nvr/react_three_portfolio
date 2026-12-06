@@ -1,215 +1,169 @@
-import { MathUtils, Object3D, PerspectiveCamera, Vector3 } from "three";
 import { HOME, ORBIT_PAGES } from "./siteMap";
 
-export const ORBIT_FOV = 32;
-export const RING1_RADIUS = 2;
-export const ORB_RADIUS = 0.17;
-export const SECTION_ORB_RADIUS = 0.12;
-// Pose of the collapsed wheel, which the open orbit flies out from.
-export const ICON_TILT = [-0.65, 0, 0];
-
 export const PHONE_MAX_WIDTH = 768;
+export const SPIN_SECONDS = 0.45;
 
-// Ring 2 hangs below ring 1: `depth` along the wheel's normal, away from the viewer, and `drop`
-// straight down the screen. Wide screens get a larger orbit around ring 1, sections fanned out
-// beside their page with labels outside. Tall screens have no room beside the wheel for labels,
-// so ring 2 becomes an upright lower tier of its own, with sections split between its left and
-// right arcs so every label points sideways. Phones stack the two tiers down the full height.
-const ORIENTATIONS = {
-  landscape: {
-    tilt: [-1.0, 0, 0.1],
-    ring2: { radius: 3.1, depth: 0.35, drop: 0, tilt: [0.22, 0.1, 0] },
-    sideArcs: false,
-    padX: [0.12, 72, 150],
-    ring2PadX: [0.12, 72, 150],
-  },
-  portrait: {
-    tilt: [-0.9, 0, 0],
-    ring2: { radius: 3.6, depth: 7.4, drop: 0, tilt: [0.9, 1.1, 0] },
-    sideArcs: true,
-    padX: [0.22, 80, 120],
-    ring2PadX: [0.32, 124, 132],
-  },
-  phone: {
-    tilt: [-0.62, 0, 0],
-    ring2: { radius: 4.2, depth: 0, drop: 7.6, tilt: [0.62, 1.2, 0] },
-    sideArcs: true,
-    fillHeight: true,
-    padX: [0.22, 84, 120],
-    ring2PadX: [0.32, 124, 132],
-  },
-};
+// The wheel is cut along its centre by the screen edge. Its visible half holds eight slots,
+// 22.5 degrees apart; the hidden half carries a second copy of every page, so turning the wheel
+// by whole slots always shows all eight pages in order.
+export const SLOT_COUNT = ORBIT_PAGES.length;
+export const SLOT_STEP = 180 / SLOT_COUNT;
+const FIRST_SLOT = 90 - SLOT_STEP / 2;
+const MIDDLE_SLOTS = [SLOT_COUNT / 2 - 1, SLOT_COUNT / 2];
 
-const FAN_SPACING = MathUtils.degToRad(26);
-const SIDE_ARC_SPACING = MathUtils.degToRad(36);
-const FIT_SAMPLES = 48;
+const DEG = Math.PI / 180;
 const MIN_HIT_TARGET = 44;
 
-export const ring1Angle = (index) =>
-  Math.PI / 2 - (index * 2 * Math.PI) / ORBIT_PAGES.length;
-
-// Sections fan out clockwise on ring 2 around `centerAngle`.
-export const fanAngles = (centerAngle, count) => {
-  const spacing = Math.min(FAN_SPACING, (2 * Math.PI) / count);
-  return Array.from(
-    { length: count },
-    (_, i) => centerAngle - (i - (count - 1) / 2) * spacing,
-  );
-};
-
-// Splits sections clockwise between the right and left arcs of ring 2, keeping its top and bottom
-// clear so every label can point sideways, out of the ring.
-export const sideArcAngles = (count) => {
-  const arc = (center, n) =>
-    Array.from({ length: n }, (_, i) =>
-      center + ((n - 1) / 2 - i) * SIDE_ARC_SPACING,
-    );
-  const right = Math.ceil(count / 2);
-  return [...arc(0, right), ...arc(Math.PI, count - right)];
-};
-
-export const onCircle = (radius, angle) =>
-  new Vector3(radius * Math.cos(angle), radius * Math.sin(angle), 0);
-
-const clamp = (value, [fraction, min, max]) =>
-  Math.min(Math.max(value * fraction, min), max);
-
-const labelSide = (dx, dy) => {
-  if (Math.abs(dx) > 0.4 * Math.hypot(dx, dy)) return dx > 0 ? "right" : "left";
-  return dy > 0 ? "below" : "above";
-};
-
-// Screen positions for every orb in the open orbit, from the same camera and transforms the 3D
-// scene uses, so links can sit over orbs without a WebGL context.
-export const orbitLayout = ({ width, height, activeKey, reserveBottom = 0 }) => {
-  let orientation = ORIENTATIONS.landscape;
-  if (width < PHONE_MAX_WIDTH) orientation = ORIENTATIONS.phone;
-  else if (width / height < 0.9) orientation = ORIENTATIONS.portrait;
-  const { tilt, ring2: ring2Pose } = orientation;
-  const camera = new PerspectiveCamera(ORBIT_FOV, width / height, 0.1, 100);
-  const wheel = new Object3D();
-  wheel.rotation.set(...tilt);
-  const ring2 = new Object3D();
-  ring2.rotation.set(...ring2Pose.tilt);
-  ring2.position
-    .set(0, -ring2Pose.drop, 0)
-    .applyQuaternion(wheel.quaternion.clone().invert())
-    .add(new Vector3(0, 0, -ring2Pose.depth));
-  wheel.add(ring2);
-  wheel.updateMatrixWorld(true);
-  wheel.position.y = -ring2.localToWorld(new Vector3()).y / 2;
-  wheel.updateMatrixWorld(true);
-
-  const toScreen = (world) => {
-    const p = world.clone().project(camera);
-    return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
-  };
-  const halfFovTan = Math.tan(MathUtils.degToRad(ORBIT_FOV / 2));
-  const pixelsPerUnitAt = (world) =>
-    height / (2 * halfFovTan * (camera.position.z - world.z));
-
-  const ring1Pad = clamp(width, orientation.padX);
-  const ring2Pad = clamp(width, orientation.ring2PadX);
-  const outline = () => {
-    const points = [];
-    for (let i = 0; i < FIT_SAMPLES; i += 1) {
-      const angle = (i / FIT_SAMPLES) * Math.PI * 2;
-      points.push({
-        point: wheel.localToWorld(onCircle(RING1_RADIUS + ORB_RADIUS, angle)),
-        padX: ring1Pad,
-      });
-      points.push({
-        point: ring2.localToWorld(onCircle(ring2Pose.radius + SECTION_ORB_RADIUS, angle)),
-        padX: ring2Pad,
-      });
-    }
-    return points;
-  };
-
-  // Margins leave room for labels beside the outermost orbs, and for the toggle when it sits at
-  // the bottom of the screen.
-  const padTop = clamp(height, [0.06, 40, 64]);
-  const padBottom = Math.max(padTop, reserveBottom);
-  const fitDistance = (points) => {
-    const fits = (distance) => {
-      camera.position.set(0, 0, distance);
-      camera.updateMatrixWorld();
-      return points.every(({ point, padX }) => {
-        const { x, y } = toScreen(point);
-        return x >= padX && x <= width - padX && y >= padTop && y <= height - padBottom;
-      });
-    };
-    let near = 4;
-    let far = 120;
-    for (let i = 0; i < 24; i += 1) {
-      const mid = (near + far) / 2;
-      if (fits(mid)) far = mid;
-      else near = mid;
-    }
-    camera.position.set(0, 0, far);
-    camera.updateMatrixWorld();
-    return far;
-  };
-
-  // Phones fit, then slide both tiers to the middle of the space left between the margins, and
-  // refit, so they fill the height.
-  let distance = fitDistance(outline());
-  for (let pass = 0; orientation.fillHeight && pass < 3; pass += 1) {
-    const ys = outline().map(({ point }) => toScreen(point).y);
-    const offset = (padTop + height - padBottom) / 2 - (Math.min(...ys) + Math.max(...ys)) / 2;
-    wheel.position.y -= offset / (height / (2 * halfFovTan * distance));
-    wheel.updateMatrixWorld(true);
-    distance = fitDistance(outline());
-  }
-
-  const place = (world, radius, center) => {
-    const point = toScreen(world);
+// Desktop: hub on the left edge at mid-height, wheel opening to the right, slots top to bottom.
+// Phone: hub on the top edge at mid-width, wheel opening downward, slots left to right.
+export const edgeGeometry = ({ width, height }) => {
+  if (width < PHONE_MAX_WIDTH) {
+    const rx = width / 2 - 28;
+    const ry = Math.min(height * 0.32, rx * 1.7);
     return {
-      ...point,
-      size: Math.max(MIN_HIT_TARGET, 2 * radius * pixelsPerUnitAt(world) + 8),
-      side: labelSide(point.x - center.x, point.y - center.y),
+      phone: true,
+      width,
+      height,
+      hub: { x: width / 2, y: 0 },
+      rx,
+      ry,
+      outer: { rx: Math.max(width / 2 - 90, 60), ry: Math.min(height - 150, ry + 430) },
+      // Narrower fans for longer section lists keep the arc below the wheel.
+      sectionStep: (count) => Math.min(20, 90 / Math.max(count - 1, 1)),
+      orb: 11,
+      sectionOrb: 7,
     };
-  };
-
-  const hubWorld = wheel.localToWorld(new Vector3());
-  const hub = { ...HOME, ...place(hubWorld, 0.36, toScreen(hubWorld)), side: 'below' };
-  const pages = ORBIT_PAGES.map((page, index) => ({
-    ...page,
-    angle: ring1Angle(index),
-    ...place(
-      wheel.localToWorld(onCircle(RING1_RADIUS, ring1Angle(index))),
-      ORB_RADIUS,
-      hub,
-    ),
-  }));
-
-  const active = pages.find((page) => page.key === activeKey);
-  const ring2Center = toScreen(ring2.localToWorld(new Vector3()));
-  const sections = active
-    ? (orientation.sideArcs
-        ? sideArcAngles(active.sections.length)
-        : fanAngles(active.angle, active.sections.length)
-      ).map((angle, i) => {
-        const orb = place(
-          ring2.localToWorld(onCircle(ring2Pose.radius, angle)),
-          SECTION_ORB_RADIUS,
-          ring2Center,
-        );
-        if (orientation.sideArcs) orb.side = Math.cos(angle) > 0 ? 'right' : 'left';
-        return { ...active.sections[i], angle, ...orb };
-      })
-    : [];
-
+  }
+  const r = Math.min(height * 0.37, width * 0.3);
+  const outer = r + 190;
   return {
+    phone: false,
     width,
     height,
-    distance,
-    tilt,
-    position: wheel.position.toArray(),
-    ring2: { ...ring2Pose, position: ring2.position.toArray() },
-    hub,
+    hub: { x: 0, y: height / 2 },
+    rx: r,
+    ry: r,
+    outer: { rx: outer, ry: outer },
+    sectionStep: () => Math.min(64 / outer / DEG, 14),
+    orb: 13,
+    sectionOrb: 8,
+  };
+};
+
+// Screen point at `angle` degrees from the wheel's axis on an ellipse of radii (rx, ry).
+export const pointAt = (geometry, angle, rx, ry) => {
+  const a = angle * DEG;
+  const [dx, dy] = geometry.phone
+    ? [-Math.sin(a), Math.cos(a)]
+    : [Math.cos(a), -Math.sin(a)];
+  return { x: geometry.hub.x + rx * dx, y: geometry.hub.y + ry * dy };
+};
+
+// Angle of a slot position; fractional positions occur while the wheel turns.
+export const slotAngle = (position) => FIRST_SLOT - SLOT_STEP * position;
+
+// Where page `index` sits when the wheel has turned by `turn` slots: the copy nearest the
+// visible half, with a fade for a copy sliding past the edge.
+const visibleSlot = (index, turn) => {
+  let position = (index + turn) % SLOT_COUNT;
+  if (position < 0) position += SLOT_COUNT;
+  if (position > SLOT_COUNT - 0.5) position -= SLOT_COUNT;
+  const beyond = Math.max(-position, position - (SLOT_COUNT - 1), 0);
+  return { position, opacity: Math.max(0, 1 - beyond * 2) };
+};
+
+// The smallest whole turn that brings page `index` to one of the two middle slots.
+export const turnToMiddle = (index, turn) => {
+  let best = turn;
+  let bestDistance = Infinity;
+  for (let delta = -SLOT_COUNT; delta <= SLOT_COUNT; delta += 1) {
+    const candidate = turn + delta;
+    const slot = (((index + candidate) % SLOT_COUNT) + SLOT_COUNT) % SLOT_COUNT;
+    if (MIDDLE_SLOTS.includes(slot) && Math.abs(delta) < bestDistance) {
+      best = candidate;
+      bestDistance = Math.abs(delta);
+    }
+  }
+  return best;
+};
+
+const pageSide = (geometry, slot) => {
+  if (!geometry.phone) return "right";
+  if (slot <= 2) return "right";
+  if (slot === 3) return "left";
+  if (slot === 4) return "right";
+  return "left";
+};
+
+const sectionSide = (geometry, angle) => {
+  if (!geometry.phone) return "right";
+  if (angle > 5) return "left";
+  if (angle < -5) return "right";
+  return "below";
+};
+
+// Screen positions for the hub, the eight page orbs and the active page's sections, in CSS
+// pixels; the 3D scene draws with an orthographic camera in the same units.
+export const orbitLayout = ({ width, height, activeKey, turn, targetTurn }) => {
+  const geometry = edgeGeometry({ width, height });
+  const { hub, rx, ry, outer } = geometry;
+
+  const homeOffset = geometry.phone ? 110 : 82;
+  const homeAt = geometry.phone
+    ? { x: hub.x, y: hub.y + homeOffset }
+    : { x: hub.x + homeOffset, y: hub.y };
+
+  const pages = ORBIT_PAGES.map((page, index) => {
+    const { position, opacity } = visibleSlot(index, turn);
+    return {
+      ...page,
+      index,
+      angle: slotAngle(position),
+      opacity,
+      size: MIN_HIT_TARGET,
+      side: pageSide(geometry, Math.round(position)),
+      ...pointAt(geometry, slotAngle(position), rx, ry),
+    };
+  });
+
+  const active = pages.find((page) => page.key === activeKey);
+  let sections = [];
+  let sectionArc = null;
+  if (active && active.sections.length > 0) {
+    const slot =
+      (((active.index + targetTurn) % SLOT_COUNT) + SLOT_COUNT) % SLOT_COUNT;
+    const parent = slotAngle(slot);
+    // On phones the fan hangs straight down the tall screen; on desktop it opens beside its page.
+    const center = geometry.phone ? 0 : parent;
+    const count = active.sections.length;
+    const step = geometry.sectionStep(count);
+    const angles = active.sections.map(
+      (_, i) => center + ((count - 1) / 2 - i) * step,
+    );
+    sections = active.sections.map((section, i) => ({
+      ...section,
+      angle: angles[i],
+      size: MIN_HIT_TARGET,
+      side: sectionSide(geometry, angles[i]),
+      ...pointAt(geometry, angles[i], outer.rx, outer.ry),
+    }));
+    const span = ((count - 1) / 2 + 0.75) * step;
+    sectionArc = { parent, center, from: center - span, to: center + span };
+  }
+
+  return {
+    geometry,
+    turn,
+    hub: {
+      ...HOME,
+      ...homeAt,
+      size: MIN_HIT_TARGET,
+      side: "center",
+      opacity: 1,
+    },
     pages,
     active,
     sections,
+    sectionArc,
   };
 };

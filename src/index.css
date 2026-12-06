@@ -28,6 +28,13 @@
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
+  --animate-ray-drift: ray-drift 18s ease-in-out infinite alternate;
+
+  @keyframes ray-drift {
+    from { transform: rotate(-2.5deg); }
+    to { transform: rotate(2.5deg); }
+  }
+
 
 
 }

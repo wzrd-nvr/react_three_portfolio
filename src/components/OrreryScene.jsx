@@ -2,42 +2,71 @@ import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import {
-  ICON_TILT,
-  ORB_RADIUS,
-  ORBIT_FOV,
-  RING1_RADIUS,
-  SECTION_ORB_RADIUS,
-  onCircle,
-  ring1Angle,
-} from "../lib/orbit";
-import { ORBIT_PAGES } from "../lib/siteMap";
+import { SLOT_COUNT, pointAt, slotAngle } from "../lib/orbit";
 
 const FALLBACK_BRASS = "#c39b48";
-const HUB_COLLAR_RADIUS = 0.36;
+const FALLBACK_LIGHT = "#fff8e1";
 
-const OPEN_SECONDS = 0.6;
-const RING2_RISE_RATE = 9;
-const TICK_INTERVAL_MS = 1000;
-const TICK_SECONDS = 0.3;
-const TICK_ANGLE = (2 * Math.PI) / 120;
+const ROLL_SECONDS = 0.5;
+const ROLL_ANGLE = Math.PI / 2.5;
+const SECTION_FADE_RATE = 10;
 
-const brassColor = () =>
-  getComputedStyle(document.documentElement)
-    .getPropertyValue("--color-brass")
-    .trim() || FALLBACK_BRASS;
+const cssColor = (name, fallback) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim() ||
+  fallback;
 
-const useBrass = () =>
-  useMemo(
-    () =>
-      new THREE.MeshPhysicalMaterial({
-        color: brassColor(),
-        metalness: 1,
-        roughness: 0.36,
-        anisotropy: 0.6,
-      }),
-    [],
-  );
+// Brass that is lit from beyond the screen edge: softer and less mirror-like than polished metal,
+// with an emissive rim that brightens on surfaces facing the light and fades with distance from it.
+const createHaloBrass = ({ transparent = false, glow = 0 } = {}) => {
+  const material = new THREE.MeshStandardMaterial({
+    color: cssColor("--color-brass", FALLBACK_BRASS),
+    metalness: 0.55,
+    roughness: 0.45,
+    envMapIntensity: 0.4,
+    transparent,
+    emissive: cssColor("--color-gold", FALLBACK_BRASS),
+    emissiveIntensity: glow,
+  });
+  const uniforms = {
+    haloOrigin: { value: new THREE.Vector3() },
+    haloReach: { value: 600 },
+    haloColor: {
+      value: new THREE.Color(cssColor("--color-cream", FALLBACK_LIGHT)),
+    },
+  };
+  material.userData.halo = uniforms;
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying vec3 vHaloWorld;",
+      )
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\nvHaloWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vHaloWorld;
+uniform vec3 haloOrigin;
+uniform float haloReach;
+uniform vec3 haloColor;`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+vec2 toLight = haloOrigin.xy - vHaloWorld.xy;
+float nearness = 1.0 - smoothstep(0.0, haloReach, length(toLight));
+float rim = pow(1.0 - clamp(abs(normal.z), 0.0, 1.0), 1.5);
+float facing = max(dot(normal.xy, normalize(toLight)), 0.0);
+totalEmissiveRadiance += haloColor * nearness * (0.1 + rim * (0.25 + 0.75 * facing));`,
+      );
+  };
+  return material;
+};
 
 const RoomLight = () => {
   const { gl, scene, invalidate } = useThree();
@@ -56,13 +85,6 @@ const RoomLight = () => {
   }, [gl, scene, invalidate]);
   return null;
 };
-
-const Lights = () => (
-  <>
-    <RoomLight />
-    <directionalLight position={[3, 5, 6]} intensity={1.4} />
-  </>
-);
 
 const Rod = ({ from, to, radius, material }) => {
   const { position, quaternion, length } = useMemo(() => {
@@ -83,44 +105,93 @@ const Rod = ({ from, to, radius, material }) => {
   );
 };
 
-const Wheel = ({ material, weight = 1, orbScale = 1, activeKey }) => {
-  const spokes = useMemo(
-    () =>
-      ORBIT_PAGES.map((page, index) => ({
-        key: page.key,
-        from: onCircle(HUB_COLLAR_RADIUS, ring1Angle(index)),
-        to: onCircle(RING1_RADIUS, ring1Angle(index)),
-      })),
-    [],
+const Tube = ({ points, closed, radius, material }) => {
+  const geometry = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3(points, closed);
+    return new THREE.TubeGeometry(curve, points.length * 2, radius, 10, closed);
+  }, [points, closed, radius]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} material={material} />;
+};
+
+const useHubSpace = (geometry) =>
+  useMemo(() => {
+    const { hub } = geometry;
+    return (point) => new THREE.Vector3(point.x - hub.x, hub.y - point.y, 0);
+  }, [geometry]);
+
+const ellipsePoints = (geometry, toHub, rx, ry, from, to, count) =>
+  Array.from({ length: count }, (_, i) =>
+    toHub(pointAt(geometry, from + ((to - from) * i) / (count - 1), rx, ry)),
   );
+
+const Wheel = ({ layout, material }) => {
+  const { geometry, turn, active } = layout;
+  const toHub = useHubSpace(geometry);
+  const collar = geometry.phone ? 32 : 38;
+
+  const rim = useMemo(
+    () =>
+      ellipsePoints(
+        geometry,
+        toHub,
+        geometry.rx,
+        geometry.ry,
+        0,
+        360,
+        97,
+      ).slice(0, 96),
+    [geometry, toHub],
+  );
+  const innerRim = useMemo(
+    () =>
+      ellipsePoints(
+        geometry,
+        toHub,
+        geometry.rx - 14,
+        geometry.ry - 14,
+        0,
+        360,
+        97,
+      ).slice(0, 96),
+    [geometry, toHub],
+  );
+
+  const spokes = Array.from({ length: SLOT_COUNT * 2 }, (_, j) => {
+    const angle = slotAngle(j + turn);
+    const orb = toHub(pointAt(geometry, angle, geometry.rx, geometry.ry));
+    return {
+      key: j,
+      pageIndex: j % SLOT_COUNT,
+      from: orb.clone().setLength(collar),
+      orb,
+    };
+  });
+
   return (
     <group>
       <mesh material={material}>
-        <sphereGeometry args={[0.24 * Math.sqrt(weight), 32, 16]} />
+        <sphereGeometry args={[geometry.phone ? 18 : 22, 32, 16]} />
       </mesh>
       <mesh material={material}>
-        <torusGeometry args={[HUB_COLLAR_RADIUS, 0.045 * weight, 12, 48]} />
+        <torusGeometry args={[collar, 3.5, 12, 64]} />
       </mesh>
-      <mesh material={material}>
-        <torusGeometry args={[RING1_RADIUS, 0.05 * weight, 16, 128]} />
-      </mesh>
-      <mesh material={material}>
-        <torusGeometry args={[RING1_RADIUS - 0.16, 0.016 * weight, 8, 128]} />
-      </mesh>
+      <Tube points={rim} closed radius={4.5} material={material} />
+      <Tube points={innerRim} closed radius={1.4} material={material} />
       {spokes.map((spoke) => (
         <group key={spoke.key}>
           <Rod
             from={spoke.from}
-            to={spoke.to}
-            radius={0.022 * weight}
+            to={spoke.orb}
+            radius={1.8}
             material={material}
           />
           <mesh
-            position={spoke.to}
-            scale={spoke.key === activeKey ? 1.3 : 1}
+            position={spoke.orb}
+            scale={active?.index === spoke.pageIndex ? 1.35 : 1}
             material={material}
           >
-            <sphereGeometry args={[ORB_RADIUS * orbScale, 32, 16]} />
+            <sphereGeometry args={[geometry.orb, 32, 16]} />
           </mesh>
         </group>
       ))}
@@ -128,243 +199,167 @@ const Wheel = ({ material, weight = 1, orbScale = 1, activeKey }) => {
   );
 };
 
-const SectionRing = ({ layout, material, reducedMotion }) => {
+const SectionArc = ({ layout, reducedMotion }) => {
   const { invalidate } = useThree();
-  const ringRef = useRef(null);
-  const strutRef = useRef(null);
-  const rise = useRef(reducedMotion ? 1 : 0);
-  const fading = useMemo(() => {
-    const clone = material.clone();
-    clone.transparent = true;
-    return clone;
-  }, [material]);
-  useEffect(() => () => fading.dispose(), [fading]);
+  const { geometry, sectionArc, sections } = layout;
+  const toHub = useHubSpace(geometry);
+  const material = useMemo(() => createHaloBrass({ transparent: true, glow: 0.35 }), []);
+  useEffect(() => () => material.dispose(), [material]);
+  const shown = useRef(reducedMotion ? 1 : 0);
 
-  const parent = layout.active;
-  const parentPoint = useMemo(
-    () => onCircle(RING1_RADIUS, parent.angle),
-    [parent.angle],
-  );
-  const strutEnd = useMemo(
-    () => onCircle(layout.ring2.radius, parent.angle),
-    [parent.angle],
-  );
-  const scratch = useMemo(() => new THREE.Vector3(), []);
-  const up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
-
-  useFrame((_, delta) => {
-    const ring = ringRef.current;
-    if (reducedMotion) rise.current = 1;
-    else
-      rise.current +=
-        (1 - rise.current) *
-        (1 - Math.exp(-Math.min(delta, 0.25) * RING2_RISE_RATE));
-    if (rise.current > 0.999) rise.current = 1;
-    const r = rise.current;
-
-    const [x, y, z] = layout.ring2.position;
-    ring.position.set(x, y, z - 1.2 * (1 - r));
-    ring.scale.setScalar(0.75 + 0.25 * r);
-    ring.updateMatrix();
-    fading.opacity = r;
-
-    // A rod ties the page's orb to the point under it on ring 2.
-    const strut = strutRef.current;
-    scratch.copy(strutEnd).applyMatrix4(ring.matrix);
-    const direction = scratch.clone().sub(parentPoint);
-    strut.position.copy(parentPoint).addScaledVector(direction, 0.5);
-    strut.quaternion.setFromUnitVectors(up, direction.clone().normalize());
-    strut.scale.set(1, direction.length(), 1);
-
-    if (r < 1) invalidate();
-  });
-
-  return (
-    <>
-      <mesh ref={strutRef} material={fading}>
-        <cylinderGeometry args={[0.012, 0.012, 1, 8]} />
-      </mesh>
-      <group ref={ringRef} rotation={layout.ring2.tilt}>
-        <mesh material={fading}>
-          <torusGeometry args={[layout.ring2.radius, 0.022, 12, 160]} />
-        </mesh>
-        {layout.sections.map((section) => (
-          <mesh
-            key={section.id}
-            position={onCircle(layout.ring2.radius, section.angle)}
-            material={fading}
-          >
-            <sphereGeometry args={[SECTION_ORB_RADIUS, 24, 12]} />
-          </mesh>
-        ))}
-      </group>
-    </>
-  );
-};
-
-// Flies the wheel from the collapsed button at the left edge into the open orbit: one move with an
-// exponential ease-out, unwinding a quarter of a spoke as it lands.
-const Opening = ({ layout, origin, reducedMotion, children }) => {
-  const { size, invalidate } = useThree();
-  const carrierRef = useRef(null);
-  const spinRef = useRef(null);
-  const startedAt = useRef(null);
-
-  const pose = useMemo(() => {
-    const halfHeight =
-      Math.tan(THREE.MathUtils.degToRad(ORBIT_FOV / 2)) * layout.distance;
-    const halfWidth = (halfHeight * size.width) / size.height;
-    const pixelsPerUnit = size.height / (2 * halfHeight);
-    return {
-      start: new THREE.Vector3(
-        ((origin.x / size.width) * 2 - 1) * halfWidth,
-        -((origin.y / size.height) * 2 - 1) * halfHeight,
-        0,
+  const arc = useMemo(
+    () =>
+      ellipsePoints(
+        geometry,
+        toHub,
+        geometry.outer.rx,
+        geometry.outer.ry,
+        sectionArc.from,
+        sectionArc.to,
+        48,
       ),
-      startScale:
-        origin.size / 2 / ((RING1_RADIUS + ORB_RADIUS) * pixelsPerUnit),
-      end: new THREE.Vector3(...layout.position),
-      startQuaternion: new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(...ICON_TILT),
+    [geometry, toHub, sectionArc],
+  );
+  const strut = useMemo(
+    () => ({
+      from: toHub(
+        pointAt(
+          geometry,
+          sectionArc.parent,
+          geometry.rx + geometry.orb,
+          geometry.ry + geometry.orb,
+        ),
       ),
-      endQuaternion: new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(...layout.tilt),
+      to: toHub(
+        pointAt(
+          geometry,
+          sectionArc.center,
+          geometry.outer.rx,
+          geometry.outer.ry,
+        ),
       ),
-    };
-  }, [layout.distance, layout.tilt, layout.position, origin, size]);
+    }),
+    [geometry, toHub, sectionArc],
+  );
 
-  // Timed by the wall clock, so slow frames shorten the motion instead of stretching it.
-  useFrame(({ clock }) => {
-    startedAt.current ??= clock.getElapsedTime();
-    const t = reducedMotion
-      ? 1
-      : Math.min(1, (clock.getElapsedTime() - startedAt.current) / OPEN_SECONDS);
-    const eased = t >= 1 ? 1 : 1 - 2 ** (-10 * t);
-
-    const carrier = carrierRef.current;
-    carrier.position.lerpVectors(pose.start, pose.end, eased);
-    carrier.scale.setScalar(THREE.MathUtils.lerp(pose.startScale, 1, eased));
-    carrier.quaternion.slerpQuaternions(
-      pose.startQuaternion,
-      pose.endQuaternion,
-      eased,
+  useFrame((state, delta) => {
+    material.userData.halo.haloOrigin.value.copy(
+      state.scene.userData.haloOrigin,
     );
-    spinRef.current.rotation.z = (1 - eased) * (Math.PI / 4);
-
-    if (t < 1) invalidate();
+    material.userData.halo.haloReach.value = state.scene.userData.haloReach;
+    shown.current = reducedMotion
+      ? 1
+      : shown.current +
+        (1 - shown.current) *
+          (1 - Math.exp(-Math.min(delta, 0.25) * SECTION_FADE_RATE));
+    if (shown.current > 0.995) shown.current = 1;
+    material.opacity = shown.current;
+    if (shown.current < 1) invalidate();
   });
 
   return (
-    <group ref={carrierRef}>
-      <group ref={spinRef}>{children}</group>
+    <group>
+      <Rod from={strut.from} to={strut.to} radius={1} material={material} />
+      <Tube points={arc} closed={false} radius={2} material={material} />
+      {sections.map((section) => (
+        <mesh key={section.id} position={toHub(section)} material={material}>
+          <sphereGeometry args={[geometry.sectionOrb, 24, 12]} />
+        </mesh>
+      ))}
     </group>
   );
 };
 
-const CameraDistance = ({ distance }) => {
-  const { camera, invalidate } = useThree();
-  useEffect(() => {
-    camera.position.set(0, 0, distance);
-    camera.updateProjectionMatrix();
-    invalidate();
-  }, [camera, distance, invalidate]);
-  return null;
-};
+// The half-wheel rolls out from behind the screen edge: one turn-and-grow about the hub with an
+// exponential ease-out.
+const RollOut = ({ geometry, reducedMotion, children }) => {
+  const { invalidate } = useThree();
+  const carrierRef = useRef(null);
+  const startedAt = useRef(null);
+  const direction = geometry.phone ? 1 : -1;
 
-const OrbitContents = ({ layout, origin, reducedMotion }) => {
-  const brass = useBrass();
-  useEffect(() => () => brass.dispose(), [brass]);
-  return (
-    <>
-      <Lights />
-      <CameraDistance distance={layout.distance} />
-      <Opening layout={layout} origin={origin} reducedMotion={reducedMotion}>
-        <Wheel material={brass} activeKey={layout.active?.key} />
-        {layout.sections.length > 0 && (
-          <SectionRing
-            key={layout.active.key}
-            layout={layout}
-            material={brass}
-            reducedMotion={reducedMotion}
-          />
-        )}
-      </Opening>
-    </>
-  );
-};
-
-export const OrbitScene = ({ layout, origin, reducedMotion }) => (
-  <Canvas
-    frameloop="demand"
-    dpr={[1, 2]}
-    gl={{ alpha: true }}
-    camera={{
-      fov: ORBIT_FOV,
-      position: [0, 0, layout.distance],
-      near: 0.1,
-      far: 100,
-    }}
-  >
-    <OrbitContents
-      layout={layout}
-      origin={origin}
-      reducedMotion={reducedMotion}
-    />
-  </Canvas>
-);
-
-// Advances one notch a second, settling into each notch like a clock's escapement.
-const Escapement = ({ reducedMotion, children }) => {
-  const { clock, invalidate } = useThree();
-  const groupRef = useRef(null);
-  const ticks = useRef({ count: 0, startedAt: 0 });
-
-  useEffect(() => {
-    if (reducedMotion) return undefined;
-    const id = setInterval(() => {
-      ticks.current = {
-        count: ticks.current.count + 1,
-        startedAt: clock.getElapsedTime(),
-      };
-      invalidate();
-    }, TICK_INTERVAL_MS);
-    return () => clearInterval(id);
-  }, [reducedMotion, clock, invalidate]);
-
-  useFrame(() => {
-    const { count, startedAt } = ticks.current;
-    if (count === 0) return;
-    const t = Math.min(1, (clock.getElapsedTime() - startedAt) / TICK_SECONDS);
-    const eased = 1 - (1 - t) ** 3;
-    groupRef.current.rotation.z = -(count - 1 + eased) * TICK_ANGLE;
+  useFrame(({ clock }) => {
+    startedAt.current ??= clock.getElapsedTime();
+    const t = reducedMotion
+      ? 1
+      : Math.min(
+          1,
+          (clock.getElapsedTime() - startedAt.current) / ROLL_SECONDS,
+        );
+    const eased = t >= 1 ? 1 : 1 - 2 ** (-10 * t);
+    const carrier = carrierRef.current;
+    carrier.rotation.z = direction * (1 - eased) * ROLL_ANGLE;
+    carrier.scale.setScalar(0.35 + 0.65 * eased);
     if (t < 1) invalidate();
   });
 
-  return <group ref={groupRef}>{children}</group>;
+  const { hub, width, height } = geometry;
+  return (
+    <group
+      ref={carrierRef}
+      position={[hub.x - width / 2, height / 2 - hub.y, 0]}
+    >
+      {children}
+    </group>
+  );
 };
 
-const IconContents = ({ reducedMotion }) => {
-  const brass = useBrass();
+const HaloScene = ({ layout, reducedMotion }) => {
+  const { scene } = useThree();
+  const { geometry } = layout;
+  const brass = useMemo(() => createHaloBrass(), []);
   useEffect(() => () => brass.dispose(), [brass]);
+
+  // The light sits beyond the edge behind the hub.
+  const { origin, reach, lightDirection } = useMemo(() => {
+    const { hub, width, height, rx } = geometry;
+    const behind = rx * 0.35;
+    const x = hub.x - width / 2 - (geometry.phone ? 0 : behind);
+    const y = height / 2 - hub.y + (geometry.phone ? behind : 0);
+    return {
+      origin: new THREE.Vector3(x, y, 0),
+      reach: Math.max(geometry.outer.rx, geometry.outer.ry) * 1.1,
+      lightDirection: geometry.phone ? [0, 1, 0.6] : [-1, 0, 0.6],
+    };
+  }, [geometry]);
+
+  scene.userData.haloOrigin = origin;
+  scene.userData.haloReach = reach;
+  brass.userData.halo.haloOrigin.value.copy(origin);
+  brass.userData.halo.haloReach.value = reach;
+
   return (
     <>
-      <Lights />
-      <group rotation={ICON_TILT}>
-        <Escapement reducedMotion={reducedMotion}>
-          <Wheel material={brass} weight={2.4} orbScale={1.5} />
-        </Escapement>
-      </group>
+      <RoomLight />
+      <ambientLight intensity={0.25} />
+      <directionalLight
+        position={lightDirection}
+        intensity={1.6}
+        color={cssColor("--color-cream", FALLBACK_LIGHT)}
+      />
+      <directionalLight position={[0, 0, 1]} intensity={0.35} />
+      <RollOut geometry={geometry} reducedMotion={reducedMotion}>
+        <Wheel layout={layout} material={brass} />
+        {layout.sectionArc && (
+          <SectionArc
+            key={layout.active.key}
+            layout={layout}
+            reducedMotion={reducedMotion}
+          />
+        )}
+      </RollOut>
     </>
   );
 };
 
-export const WheelIcon = ({ reducedMotion }) => (
+export const OrbitScene = ({ layout, reducedMotion }) => (
   <Canvas
+    orthographic
     frameloop="demand"
     dpr={[1, 2]}
     gl={{ alpha: true }}
-    camera={{ fov: 30, position: [0, 0, 9.2], near: 0.1, far: 50 }}
+    camera={{ zoom: 1, position: [0, 0, 1000], near: 1, far: 4000 }}
   >
-    <IconContents reducedMotion={reducedMotion} />
+    <HaloScene layout={layout} reducedMotion={reducedMotion} />
   </Canvas>
 );
