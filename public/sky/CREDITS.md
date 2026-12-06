@@ -19,6 +19,15 @@ Licensed under the Free Art License 1.3 (https://artlibre.org/licence/lal/en/). 
 re-encoded as WebP and gold-tinted at render time; they remain under the Free Art License.
 Placement anchors come from the same sky culture's index.json (data under CC BY-SA 4.0).
 
+## art/hevelius-*.webp
+
+Johannes Hevelius, Firmamentum Sobiescianum sive Uranographia (Gdańsk, 1690), plates for Orion, Ursa
+Major, Cygnus, Scorpius and Leo. Public domain scans from Wikimedia Commons:
+https://commons.wikimedia.org/wiki/Category:Firmamentum_Sobiescianum,_sive_uranographia
+(Orion_constellation_Hevelius.jpg, Ursa_Major_constellation_-_Johannes_Hevelius_-_1690.jpg, Cygnus.jpg,
+Scorpius_Hevelius.jpg, Leo_Hevelius.jpg). Cropped, inverted to light linework, and feathered; titles
+and the frame between half-sheets are removed. These replace the Stellarium art for those five.
+
 ## constellations.json
 
 Constellation stick figures and names from d3-celestial by Olaf Frohn

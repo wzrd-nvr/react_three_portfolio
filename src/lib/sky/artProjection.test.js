@@ -2,17 +2,30 @@ import { equatorialDirection } from './astronomy';
 import { projectArt } from './artProjection';
 import constellations from '../../../public/sky/constellations.json';
 
+const angleDegrees = (a, b) => (Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) * 180) / Math.PI;
+
 describe('projectArt', () => {
   const illustrated = constellations.filter((constellation) => constellation.art);
+  const stellarium = illustrated.filter((c) => !c.art.trapezoid);
+  const hevelius = illustrated.filter((c) => c.art.trapezoid);
 
-  it('covers every illustrated constellation', () => {
+  it('illustrates 85 constellations, five of them with Hevelius plates', () => {
     expect(illustrated.length).toBe(85);
+    expect(hevelius.map((c) => c.id).sort()).toEqual(['Cyg', 'Leo', 'Ori', 'Sco', 'UMa']);
   });
 
-  it.each(illustrated.map((c) => [c.id, c.art]))('pins %s anchor pixels onto their stars', (id, art) => {
+  it.each(stellarium.map((c) => [c.id, c.art]))('pins %s anchor pixels exactly onto their stars', (id, art) => {
     const { pixelToSphere } = projectArt(art);
     for (const [x, y, ra, dec] of art.anchors) {
       pixelToSphere(x, y).forEach((value, i) => expect(value).toBeCloseTo(equatorialDirection(ra, dec)[i], 9));
+    }
+  });
+
+  // Hevelius plotted his stars by eye in 1690; a third of a degree is within his own catalogue's scatter.
+  it.each(hevelius.map((c) => [c.id, c.art]))('places %s plate stars within 0.35 degrees of the real stars', (id, art) => {
+    const { pixelToSphere } = projectArt(art);
+    for (const [x, y, ra, dec] of art.anchors) {
+      expect(angleDegrees(pixelToSphere(x, y), equatorialDirection(ra, dec))).toBeLessThan(0.35);
     }
   });
 

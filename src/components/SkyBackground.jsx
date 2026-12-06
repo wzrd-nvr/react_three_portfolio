@@ -45,13 +45,29 @@ const useReducedMotion = () => {
   return reduced;
 };
 
+// Development only: ?skyTime=<ISO date>&skyLat=<deg>&skyLon=<deg> shows the sky for a chosen time and
+// place, so a constellation can be checked without waiting for it to rise.
+const devSkyOverride = () => {
+  if (!import.meta.env.DEV) return {};
+  const params = new URLSearchParams(window.location.search);
+  const time = params.get("skyTime");
+  const latitude = params.get("skyLat");
+  const longitude = params.get("skyLon");
+  return {
+    time: time ? new Date(time) : undefined,
+    location: latitude && longitude ? { latitude: Number(latitude), longitude: Number(longitude) } : undefined,
+  };
+};
+
 const useSkyOrientation = () => {
-  const location = useMemo(() => observerLocation(), []);
-  const [now, setNow] = useState(() => new Date());
+  const override = useMemo(devSkyOverride, []);
+  const location = useMemo(() => override.location ?? observerLocation(), [override]);
+  const [now, setNow] = useState(() => override.time ?? new Date());
   useEffect(() => {
+    if (override.time) return undefined;
     const timer = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(timer);
-  }, []);
+  }, [override]);
   return useMemo(() => {
     const rotation = new THREE.Matrix4().setFromMatrix3(
       new THREE.Matrix3().fromArray(
@@ -182,7 +198,7 @@ const ConstellationArt = ({ art }) => {
         map={texture}
         color={GOLD}
         transparent
-        opacity={0.22}
+        opacity={art.style === "hevelius" ? 0.32 : 0.22}
         blending={THREE.AdditiveBlending}
         side={THREE.DoubleSide}
         toneMapped={false}
