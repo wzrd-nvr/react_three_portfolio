@@ -10,7 +10,7 @@ import {
 import { Link, useLocation } from "react-router-dom";
 import usePrefersReducedMotion from "../hooks/usePrefersReducedMotion";
 import useHashScroll from "../hooks/useHashScroll";
-import { orbitLayout } from "../lib/orbit";
+import { PHONE_MAX_WIDTH, orbitLayout } from "../lib/orbit";
 import { pageForPath } from "../lib/siteMap";
 import { supportsWebGL } from "../lib/webgl";
 
@@ -23,11 +23,17 @@ const WheelIcon = lazy(() =>
 
 const MENU_ID = "site-orbit";
 
+// Phones dock the toggle at the bottom centre: above the home page's fixed sky credit, and close
+// to the bottom edge elsewhere.
+const PHONE_TOGGLE_BOTTOM = { home: 76, page: 16 };
+const TOGGLE_SIZE = 44;
+const TOGGLE_CLEARANCE = 16;
+
 const LABEL_SIDE = {
   right: "left-full top-1/2 -translate-y-1/2 pl-1 text-left",
   left: "right-full top-1/2 -translate-y-1/2 pr-1 text-right",
-  above: "bottom-full left-1/2 -translate-x-1/2 text-center",
-  below: "top-full left-1/2 -translate-x-1/2 text-center",
+  above: "bottom-full left-1/2 -translate-x-1/2 text-center max-md:-mb-2",
+  below: "top-full left-1/2 -translate-x-1/2 text-center max-md:-mt-2",
 };
 
 const useViewport = () => {
@@ -91,6 +97,7 @@ const OrbLink = ({
   showDot,
   onActivate,
   onNavigate,
+  onPointerDown,
 }) => {
   const color = current ? "text-gold" : small ? "text-ink" : "text-cream";
   const className =
@@ -102,8 +109,10 @@ const OrbLink = ({
       )}
       <span
         className={`absolute w-max leading-tight ${LABEL_SIDE[orb.side]} ${color} ${
-          small ? "max-w-32 text-[0.8rem] max-md:max-w-24" : "text-[0.95rem]"
-        } [text-shadow:0_1px_3px_var(--color-space),0_0_1px_var(--color-space)] decoration-1 underline-offset-4 group-hover:underline group-focus-visible:underline`}
+          small
+            ? "max-w-32 text-[0.8rem] max-md:max-w-24 max-md:text-[0.9rem]"
+            : "text-[0.95rem] max-md:text-base"
+        } max-md:py-3 [text-shadow:0_1px_3px_var(--color-space),0_0_1px_var(--color-space)] decoration-1 underline-offset-4 group-hover:underline group-focus-visible:underline`}
       >
         {label}
       </span>
@@ -114,6 +123,7 @@ const OrbLink = ({
     style: { left: orb.x, top: orb.y, width: orb.size, height: orb.size },
     onMouseEnter: onActivate,
     onFocus: onActivate,
+    onPointerDown,
   };
   if (href) {
     return (
@@ -159,10 +169,37 @@ const OrreryNav = () => {
   useHashScroll(reducedMotion);
 
   const currentPage = pageForPath(location.pathname);
+  const toggleBottom =
+    PHONE_TOGGLE_BOTTOM[location.pathname === "/" ? "home" : "page"];
+  const reserveBottom =
+    viewport.width < PHONE_MAX_WIDTH
+      ? toggleBottom + TOGGLE_SIZE + TOGGLE_CLEARANCE
+      : 0;
   const layout = useMemo(
-    () => orbitLayout({ ...viewport, activeKey }),
-    [viewport, activeKey],
+    () => orbitLayout({ ...viewport, activeKey, reserveBottom }),
+    [viewport, activeKey, reserveBottom],
   );
+
+  // On touch, the first tap on a page orb raises its sections and the second opens the page.
+  // Keyboard and assistive-technology activation sends no pointerdown, so it always navigates.
+  const previewOnTap = useRef(null);
+  const armTouchPreview = (page) => (event) => {
+    previewOnTap.current =
+      event.pointerType !== "mouse" &&
+      page.sections.length > 0 &&
+      page.key !== activeKey
+        ? page.key
+        : null;
+  };
+  const selectPage = (page) => (event) => {
+    if (event.detail > 0 && previewOnTap.current === page.key) {
+      previewOnTap.current = null;
+      event.preventDefault();
+      setActiveKey(page.key);
+      return;
+    }
+    close();
+  };
 
   const close = useCallback(() => {
     setOpen(false);
@@ -231,7 +268,8 @@ const OrreryNav = () => {
         aria-expanded={open}
         aria-controls={MENU_ID}
         onClick={open ? close : openMenu}
-        className="fixed top-1/2 left-2 z-110 size-14 -translate-y-1/2 cursor-pointer rounded-full bg-space/50 p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold max-md:left-0 max-md:size-11"
+        style={{ "--toggle-bottom": `${toggleBottom}px` }}
+        className="fixed top-1/2 left-2 z-110 size-14 -translate-y-1/2 cursor-pointer rounded-full bg-space/50 p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold max-md:top-auto max-md:bottom-[calc(env(safe-area-inset-bottom)+var(--toggle-bottom))] max-md:left-1/2 max-md:size-11 max-md:-translate-x-1/2 max-md:translate-y-0"
       >
         {open ? (
           <CloseGlyph />
@@ -296,7 +334,8 @@ const OrreryNav = () => {
                 current={page.key === currentPage?.key}
                 showDot={!webGL}
                 onActivate={() => setActiveKey(page.key)}
-                onNavigate={close}
+                onPointerDown={armTouchPreview(page)}
+                onNavigate={selectPage(page)}
               />
               {page.key === layout.active?.key &&
                 layout.sections.length > 0 && (

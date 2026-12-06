@@ -144,3 +144,47 @@ test('selecting a section link closes the menu and scrolls its target into view'
     vi.useRealTimers();
   }
 });
+
+test('on touch, the first tap on a page orb raises its sections and the second opens the page', () => {
+  renderAt('/resume');
+  const { toggle, menu } = siteMenu();
+  fireEvent.click(toggle);
+  const projects = within(menu).getByRole('link', { name: 'Projects' });
+
+  fireEvent.pointerDown(projects, { pointerType: 'touch' });
+  fireEvent.click(projects, { detail: 1 });
+
+  expect(window.location.pathname).toBe('/resume');
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(within(menu).getByRole('list', { name: 'Projects sections' })).toBeInTheDocument();
+
+  fireEvent.pointerDown(projects, { pointerType: 'touch' });
+  fireEvent.click(projects, { detail: 1 });
+
+  expect(window.location.pathname).toBe('/projects');
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('keyboard activation of a page link navigates at once, even after a touch preview was armed', () => {
+  renderAt('/resume');
+  const { toggle, menu } = siteMenu();
+  fireEvent.click(toggle);
+  const about = within(menu).getByRole('link', { name: 'About' });
+
+  fireEvent.pointerDown(about, { pointerType: 'touch' });
+  fireEvent.click(about, { detail: 0 });
+
+  expect(window.location.pathname).toBe('/about');
+});
+
+test('a mouse click on a page orb navigates at once', () => {
+  renderAt('/resume');
+  const { toggle, menu } = siteMenu();
+  fireEvent.click(toggle);
+  const projects = within(menu).getByRole('link', { name: 'Projects' });
+
+  fireEvent.pointerDown(projects, { pointerType: 'mouse' });
+  fireEvent.click(projects, { detail: 1 });
+
+  expect(window.location.pathname).toBe('/projects');
+});

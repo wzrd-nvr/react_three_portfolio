@@ -158,11 +158,12 @@ const SectionRing = ({ layout, material, reducedMotion }) => {
     else
       rise.current +=
         (1 - rise.current) *
-        (1 - Math.exp(-Math.min(delta, 1 / 30) * RING2_RISE_RATE));
+        (1 - Math.exp(-Math.min(delta, 0.25) * RING2_RISE_RATE));
     if (rise.current > 0.999) rise.current = 1;
     const r = rise.current;
 
-    ring.position.z = -(layout.ring2.depth + 1.2 * (1 - r));
+    const [x, y, z] = layout.ring2.position;
+    ring.position.set(x, y, z - 1.2 * (1 - r));
     ring.scale.setScalar(0.75 + 0.25 * r);
     ring.updateMatrix();
     fading.opacity = r;
@@ -207,7 +208,7 @@ const Opening = ({ layout, origin, reducedMotion, children }) => {
   const { size, invalidate } = useThree();
   const carrierRef = useRef(null);
   const spinRef = useRef(null);
-  const progress = useRef(reducedMotion ? 1 : 0);
+  const startedAt = useRef(null);
 
   const pose = useMemo(() => {
     const halfHeight =
@@ -232,14 +233,12 @@ const Opening = ({ layout, origin, reducedMotion, children }) => {
     };
   }, [layout.distance, layout.tilt, layout.position, origin, size]);
 
-  useFrame((_, delta) => {
-    if (reducedMotion) progress.current = 1;
-    else
-      progress.current = Math.min(
-        1,
-        progress.current + Math.min(delta, 1 / 30) / OPEN_SECONDS,
-      );
-    const t = progress.current;
+  // Timed by the wall clock, so slow frames shorten the motion instead of stretching it.
+  useFrame(({ clock }) => {
+    startedAt.current ??= clock.getElapsedTime();
+    const t = reducedMotion
+      ? 1
+      : Math.min(1, (clock.getElapsedTime() - startedAt.current) / OPEN_SECONDS);
     const eased = t >= 1 ? 1 : 1 - 2 ** (-10 * t);
 
     const carrier = carrierRef.current;
