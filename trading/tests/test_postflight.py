@@ -147,7 +147,7 @@ def test_public_runs_carry_only_safe_action_fields_and_a_masked_rationale(tmp_pa
             {"symbol": "AAPL", "side": "short", "notional_usd": 1},
             "AAPL",
         ],
-        "rationale": "Bought AAPL in account 900000001 using token=abc. " + "x" * 600,
+        "rationale": "Bought AAPL in account 900000002 using token=abc. " + "x" * 600,
     }
     db = run(output_file(tmp_path, structured_output=result))
     public = db.docs["public_runs/run-1"]
@@ -155,7 +155,7 @@ def test_public_runs_carry_only_safe_action_fields_and_a_masked_rationale(tmp_pa
         {"symbol": "AAPL", "side": "buy", "notional_usd": 1.5},
         {"symbol": "MSFT", "side": "sell", "notional_usd": None},
     ]
-    assert "900000001" not in public["rationale"]
+    assert "900000002" not in public["rationale"]
     assert "abc" not in public["rationale"]
     assert len(public["rationale"]) == 500
 
@@ -202,7 +202,7 @@ def test_the_schema_symbol_pattern_matches_the_public_rule():
 
 @pytest.mark.parametrize(
     "rationale",
-    ["Account 9000-0000-1 checked.", "Account 900 000 001 checked.", "Account 9.0.0.0.0.0.0.0.1 checked."],
+    ["Account 9000-0000-2 checked.", "Account 900 000 002 checked.", "Account 9.0.0.0.0.0.0.0.2 checked."],
 )
 def test_separated_account_digits_are_masked(tmp_path, rationale):
     result = {"status": "ok", "actions": [], "rationale": rationale}
@@ -248,3 +248,32 @@ def test_a_client_failure_alerts_and_exits_1(tmp_path, sent):
 
     assert postflight.main([str(output_file(tmp_path))], broken, lambda: ENDED) == 1
     assert sent[0][0] == "Trading run postflight failed"
+
+
+@pytest.mark.parametrize(
+    "rationale",
+    [
+        f"Account {ACCOUNT} checked.",
+        "Account 9_0_0_0_0_0_0_0_1 checked.",
+        "Account ９０００００００１ checked.",
+        "Account 9 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 1 checked.",
+    ],
+)
+def test_any_spelling_of_the_configured_account_withholds_the_rationale(tmp_path, rationale):
+    result = {"status": "ok", "actions": [], "rationale": rationale}
+    public = run(output_file(tmp_path, structured_output=result)).docs["public_runs/run-1"]["rationale"]
+    assert public == postflight.WITHHELD
+
+
+def test_separated_numbers_with_wider_gaps_are_masked(tmp_path):
+    result = {"status": "ok", "actions": [], "rationale": "Ref 123 / 456 / 789 noted."}
+    public = run(output_file(tmp_path, structured_output=result)).docs["public_runs/run-1"]["rationale"]
+    assert public == "Ref [REDACTED] noted."
+
+
+def test_a_short_configured_account_does_not_withhold_ordinary_text(tmp_path):
+    db = FakeDb()
+    db.docs["control/config"]["agentic_account"] = "12"
+    result = {"status": "ok", "actions": [], "rationale": "Bought 12 shares in 2026."}
+    public = run(output_file(tmp_path, structured_output=result), db).docs["public_runs/run-1"]["rationale"]
+    assert public == "Bought [REDACTED] shares in 2026."

@@ -76,7 +76,7 @@ def run(db=None, now=OPEN, connected=True):
 def test_an_open_market_with_everything_healthy_starts_the_run(environment):
     code, db = run()
     assert code == 0
-    assert db.docs["runs/run-1"] == {"started_at": OPEN, "status": "running"}
+    assert db.docs["runs/run-1"] == {"started_at": OPEN, "status": "running", "max_budget_usd": 0.5}
     assert "public_runs/run-1" not in db.docs
     assert environment == []
 
@@ -207,10 +207,24 @@ def test_an_error_exits_1_and_a_skip_exits_3():
     assert run(FakeDb({"enabled": False}))[0] == 3
 
 
-def test_a_run_that_never_finished_counts_its_budget(monkeypatch):
-    monkeypatch.setenv("MAX_BUDGET_USD", "1.0")
-    unfinished = [{"started_at": OPEN - timedelta(hours=1), "status": "running"}]
+def test_a_run_that_never_finished_counts_the_budget_it_started_with(monkeypatch):
+    monkeypatch.setenv("MAX_BUDGET_USD", "0.10")
+    unfinished = [{"started_at": OPEN - timedelta(hours=1), "status": "running", "max_budget_usd": 1.0}]
     code, db = run(FakeDb(past_runs=unfinished))
+    assert code == 3
+    assert db.docs["runs/run-1"]["status"] == "skipped_cost_cap"
+
+
+def test_an_unfinished_run_with_a_smaller_budget_leaves_room(monkeypatch):
+    monkeypatch.setenv("MAX_BUDGET_USD", "2.0")
+    unfinished = [{"started_at": OPEN - timedelta(hours=1), "status": "running", "max_budget_usd": 0.4}]
+    assert run(FakeDb(past_runs=unfinished))[0] == 0
+
+
+@pytest.mark.parametrize("budget", [None, "1", True, 0, -1, float("nan")])
+def test_an_unfinished_run_without_a_usable_budget_uses_up_the_day(budget):
+    unfinished = [{"started_at": OPEN - timedelta(hours=1), "status": "running", "max_budget_usd": budget}]
+    code, db = run(FakeDb({"daily_cost_cap_usd": 1000.0}, past_runs=unfinished))
     assert code == 3
     assert db.docs["runs/run-1"]["status"] == "skipped_cost_cap"
 
@@ -224,3 +238,8 @@ def test_skipped_runs_without_a_cost_count_nothing():
 def test_an_unusable_budget_falls_back_to_the_default(monkeypatch, value):
     monkeypatch.setenv("MAX_BUDGET_USD", value)
     assert preflight.max_budget() == preflight.DEFAULT_MAX_BUDGET_USD
+
+
+def test_a_started_run_records_its_budget(monkeypatch):
+    monkeypatch.setenv("MAX_BUDGET_USD", "0.8")
+    assert run()[1].docs["runs/run-1"]["max_budget_usd"] == 0.8

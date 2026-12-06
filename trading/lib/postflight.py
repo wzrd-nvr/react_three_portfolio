@@ -5,6 +5,7 @@ import math
 import os
 import re
 import sys
+import unicodedata
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,8 +17,9 @@ from lib import alert, fields, store
 RESULT_STATUSES = frozenset({"ok", "rh_unavailable", "approval_required", "error"})
 MAX_RATIONALE = 500
 TICKER = re.compile(r"[A-Z]{1,5}(\.[A-Z]{1,2})?")
-# Account numbers written with spaces, dots or dashes between the digits.
-SEPARATED_DIGITS = re.compile(r"\d(?:[\s.\-]?\d){8,}")
+# Nine or more digits with up to three punctuation or space characters between each.
+SEPARATED_DIGITS = re.compile(r"\d(?:\W{0,3}\d){8,}")
+WITHHELD = "Rationale withheld because it referred to the account."
 DEFAULT_MAX_BUDGET_USD = 0.50
 
 
@@ -59,10 +61,22 @@ def public_actions(actions: Any) -> list[dict]:
     return public
 
 
+def ascii_digits(text: str) -> str:
+    return "".join(char for char in unicodedata.normalize("NFKC", text) if char in "0123456789")
+
+
+def mentions_account(text: str, account: Any) -> bool:
+    """True when the account's digits appear in the text's digits, whatever separates them."""
+    digits = ascii_digits(account) if isinstance(account, str) else ""
+    return len(digits) >= 6 and digits in ascii_digits(text)
+
+
 def public_rationale(text: Any, account: Any) -> str:
     """Mask the Agentic account, account-like numbers and credentials before the text goes public."""
     if not isinstance(text, str):
         return ""
+    if mentions_account(text, account):
+        return WITHHELD
     masked = log_tool_call.mask(text, account if isinstance(account, str) and account else None)
     return SEPARATED_DIGITS.sub(log_tool_call.REDACTED, masked)[:MAX_RATIONALE]
 

@@ -50,8 +50,11 @@ def spent_today(db: Any, now: datetime) -> float:
         if isinstance(cost, (int, float)) and not isinstance(cost, bool):
             total += cost
         elif run.get("status") == "running":
-            # A run that never reached postflight spent an unknown amount, up to its budget.
-            total += max_budget()
+            # A run that never reached postflight spent an unknown amount, up to the budget
+            # it started with. Without a recorded budget, assume the whole day's cap is gone.
+            budget = run.get("max_budget_usd")
+            usable = isinstance(budget, (int, float)) and not isinstance(budget, bool) and math.isfinite(budget)
+            total += budget if usable and budget > 0 else math.inf
     return total
 
 
@@ -106,7 +109,7 @@ def main(
     try:
         run_doc = db.collection("runs").document(run)
         if status is None:
-            run_doc.set({"started_at": now, "status": "running"}, merge=True)
+            run_doc.set({"started_at": now, "status": "running", "max_budget_usd": max_budget()}, merge=True)
             return 0
         run_doc.set({"started_at": now, "ended_at": now, "status": status, "error": error}, merge=True)
         db.collection("public_runs").document(run).set(
