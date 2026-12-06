@@ -10,7 +10,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lib import fields, session_state, store
+from lib import fields, limits, session_state, store
 from lib.redact import REDACTED, redact, redact_text
 
 ERROR_LOG = "hook_errors.log"
@@ -65,8 +65,26 @@ def captured_review(tool_input: dict, payload: Any, now: datetime) -> dict | Non
         return None
     review = {key: tool_input[key] for key in fields.ORDER_INPUT_FIELDS if key in tool_input}
     review["order_checks_clear"] = data.get(fields.REVIEW_ORDER_CHECKS) == {}
+    review["account"] = limits.account_fingerprint(tool_input.get(fields.ACCOUNT_PARAM))
     review["ts"] = now.isoformat()
     return review
+
+
+def captured_order_ids(tool: str, payload: Any) -> list[str]:
+    if tool == fields.TOOL_PLACE:
+        order_id = dig(payload, fields.PLACED_ORDER_ID)
+        return [order_id] if isinstance(order_id, str) and order_id else []
+    orders = dig(payload, fields.ORDERS)
+    ids = (dig(order, (fields.ORDER_ID,)) for order in (orders if isinstance(orders, list) else []))
+    return [order_id for order_id in ids if isinstance(order_id, str) and order_id]
+
+
+def remember_order_ids(order_ids: list[str]) -> Callable[[dict], None]:
+    def add(state: dict) -> None:
+        known = state.setdefault("order_ids", [])
+        known.extend(order_id for order_id in dict.fromkeys(order_ids) if order_id not in known)
+
+    return add
 
 
 def update_session_state(event: dict, now: datetime) -> None:
@@ -82,6 +100,12 @@ def update_session_state(event: dict, now: datetime) -> None:
         review = captured_review(event.get("tool_input") or {}, payload, now)
         if review:
             session_state.update(event["session_id"], lambda s: s.setdefault("reviews", []).append(review))
+    elif tool in (fields.TOOL_ORDERS, fields.TOOL_PLACE):
+        # The guard only lets account-scoped calls through for the Agentic account,
+        # so every order seen here belongs to it.
+        order_ids = captured_order_ids(tool, payload)
+        if order_ids:
+            session_state.update(event["session_id"], remember_order_ids(order_ids))
 
 
 def mask_text(text: str, secret: str | None) -> str:

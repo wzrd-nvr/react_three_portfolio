@@ -8,6 +8,31 @@ from typing import Any
 TOOL_PREFIX = "mcp__robinhood__"
 TOOL_QUOTES = "get_equity_quotes"
 TOOL_REVIEW = "review_equity_order"
+TOOL_PLACE = "place_equity_order"
+TOOL_CANCEL = "cancel_equity_order"
+TOOL_ORDERS = "get_equity_orders"
+ALLOWED_TOOLS = frozenset(
+    {
+        "get_accounts",
+        "get_portfolio",
+        "get_equity_positions",
+        "get_equity_orders",
+        TOOL_QUOTES,
+        "get_equity_tradability",
+        "get_equity_historicals",
+        "get_equity_fundamentals",
+        "get_equity_analyst_ratings",
+        "get_earnings_calendar",
+        "get_index_quotes",
+        "get_realized_pnl",
+        "get_trade_approvals",
+        "get_trade_approval_setting",
+        "search",
+        TOOL_REVIEW,
+        TOOL_PLACE,
+        TOOL_CANCEL,
+    }
+)
 
 
 def response_payload(tool_response: Any) -> Any:
@@ -53,6 +78,13 @@ ORDER_LIMIT_PRICE = "limit_price"
 ORDER_STOP_PRICE = "stop_price"
 ORDER_TIME_IN_FORCE = "time_in_force"  # "gfd" | "gtc"
 ORDER_MARKET_HOURS = "market_hours"  # "regular_hours" | "extended_hours" | "all_day_hours"
+MARKET_HOURS_REGULAR = "regular_hours"
+TIME_IN_FORCE_DAY = "gfd"
+ORDER_SIDES = frozenset({"buy", "sell"})
+ORDER_TYPE_MARKET = "market"
+ORDER_TYPE_LIMIT = "limit"
+ORDER_TYPE_STOP_MARKET = "stop_market"
+ORDER_TYPE_STOP_LIMIT = "stop_limit"
 
 ORDER_INPUT_FIELDS = (
     ORDER_SYMBOL,
@@ -100,6 +132,11 @@ POSITION_AVG_COST = "average_buy_price"
 # confirmed against the first real order.
 ORDERS = ("data", "orders")
 ORDER_ID = "id"
+# place_equity_order and cancel_equity_order stay denied locally, so these two
+# names are assumptions to confirm before going live. If either is wrong, the
+# guard denies cancels instead of allowing them.
+PLACED_ORDER_ID = ("data", "id")
+CANCEL_ORDER_ID = "order_id"
 ORDER_STATE = "state"
 ORDER_DOLLAR_BASED_AMOUNT = "dollar_based_amount"
 ORDER_CUMULATIVE_QUANTITY = "cumulative_quantity"
