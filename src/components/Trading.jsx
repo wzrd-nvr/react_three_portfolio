@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import useTradingFeed from '../hooks/useTradingFeed';
 import { isAgentOffline } from '../lib/agentStatus';
+import { PERIODS, periodReturn } from '../lib/periodReturn';
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const pct = new Intl.NumberFormat('en-US', { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -12,7 +13,8 @@ const formatDate = (value) => (value instanceof Date ? dateTime.format(value) : 
 const signClass = (value) => (typeof value !== 'number' || value === 0 ? 'text-ink' : value > 0 ? 'text-emerald' : 'text-coral');
 
 const cardClass = 'rounded-[10px] border border-line bg-panel px-6 py-5';
-const labelClass = 'mb-[0.4rem] text-[0.8rem] tracking-[0.05em] text-faint uppercase';
+const labelTextClass = 'text-[0.8rem] tracking-[0.05em] text-faint uppercase';
+const labelClass = `mb-[0.4rem] ${labelTextClass}`;
 const valueClass = 'text-[1.5rem]';
 const cardTitleClass = 'mb-4 text-[1.1rem] font-bold text-gold';
 const emptyClass = 'text-faint';
@@ -24,6 +26,36 @@ function StatCard({ label, valueClassName = 'text-ink', children }) {
     <div className={cardClass}>
       <div className={labelClass}>{label}</div>
       <div className={`${valueClass} ${valueClassName}`}>{children}</div>
+    </div>
+  );
+}
+
+function ReturnCard({ history, snapshot }) {
+  const [period, setPeriod] = useState('All');
+  const result = periodReturn(period, history, snapshot);
+  return (
+    <div className={cardClass}>
+      <div className="mb-[0.4rem] flex flex-wrap items-center justify-between gap-2">
+        <span className={labelTextClass}>Return</span>
+        <div role="group" aria-label="Return period" className="flex gap-1">
+          {PERIODS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={period === key}
+              onClick={() => setPeriod(key)}
+              className={`rounded border px-[0.4rem] py-[0.1rem] text-[0.7rem] ${
+                period === key ? 'border-gold text-gold' : 'border-line text-faint hover:text-ink'
+              }`}
+            >
+              {key}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={`${valueClass} ${signClass(result.usd)}`}>
+        {formatUsd(result.usd)} ({formatPct(result.pct)})
+      </div>
     </div>
   );
 }
@@ -100,9 +132,7 @@ function Trading() {
       <>
         <div className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
           <StatCard label="Equity">{formatUsd(snapshot?.equity_usd)}</StatCard>
-          <StatCard label="Total return" valueClassName={signClass(snapshot?.total_return_usd)}>
-            {formatUsd(snapshot?.total_return_usd)} ({formatPct(snapshot?.total_return_pct)})
-          </StatCard>
+          <ReturnCard history={history} snapshot={snapshot} />
           <StatCard label="Today" valueClassName={signClass(snapshot?.day_change_usd)}>
             {formatUsd(snapshot?.day_change_usd)}
           </StatCard>
