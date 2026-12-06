@@ -42,7 +42,7 @@ const Navigation = () => {
       </p>
 
       <div className="absolute w-full text-center z-5 bottom-[7%] max-md:bottom-[8.5rem] px-4 pointer-events-none">
-        <p className="text-[1.2rem] max-md:text-[1rem] text-silver max-w-[800px] mx-auto animate-fade-in-up">
+        <p className="text-[1.2rem] max-md:text-[1rem] text-silver max-w-[800px] mx-auto">
           Exploring the infinite possibilities of technology
         </p>
       </div>

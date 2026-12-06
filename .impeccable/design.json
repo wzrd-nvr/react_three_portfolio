@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T21:36:18.268052+00:00",
+  "generatedAt": "2026-12-06T22:29:37.083495+00:00",
   "title": "Design System: Angel Nivar",
   "extensions": {
     "colorMeta": {
@@ -17,21 +17,6 @@
           "#c8ab57",
           "#e6cf8e",
           "#ffeeb9"
-        ]
-      },
-      "gold-bright": {
-        "role": "primary",
-        "displayName": "Lens Flare Gold",
-        "canonical": "oklch(88.7% 0.182 95.3)",
-        "tonalRamp": [
-          "#140900",
-          "#352400",
-          "#5a4100",
-          "#836200",
-          "#aa8500",
-          "#caac28",
-          "#e8d175",
-          "#ffefa7"
         ]
       },
       "gold-deep": {
@@ -229,21 +214,6 @@
           "#eeeeee"
         ]
       },
-      "space-deep": {
-        "role": "neutral",
-        "displayName": "Deep Space",
-        "canonical": "oklch(12.3% 0.027 281.7)",
-        "tonalRamp": [
-          "#0a0b0f",
-          "#25262d",
-          "#43444f",
-          "#636574",
-          "#868899",
-          "#abadbb",
-          "#cfd0dc",
-          "#edeef8"
-        ]
-      },
       "night": {
         "role": "neutral",
         "displayName": "Observatory Night",
@@ -339,48 +309,7 @@
         "purpose": "Uppercase stat labels inside data panels."
       }
     },
-    "shadows": [
-      {
-        "name": "floating-panel",
-        "value": "0 10px 30px rgba(0,0,0,0.3)",
-        "purpose": "Contact panel, resume viewer, project dialog."
-      },
-      {
-        "name": "card-rest",
-        "value": "0 10px 20px rgba(0,0,0,0.3)",
-        "purpose": "Project cards at rest."
-      },
-      {
-        "name": "card-lifted-gold",
-        "value": "0 15px 30px rgba(212,175,55,0.2)",
-        "purpose": "Project card hover, with a 10px lift."
-      },
-      {
-        "name": "menu",
-        "value": "0 5px 15px rgba(0,0,0,0.3)",
-        "purpose": "Dropdown menus (globe hints use 0.4 alpha)."
-      },
-      {
-        "name": "hero-panel",
-        "value": "0 10px 25px rgba(0,0,0,0.5)",
-        "purpose": "Hero glass panel sitting directly on stars."
-      },
-      {
-        "name": "gold-glint",
-        "value": "0 0 8px rgba(212,175,55,0.4)",
-        "purpose": "Hamburger bars on hover."
-      },
-      {
-        "name": "focus-ring-gold",
-        "value": "0 0 0 2px var(--color-gold)",
-        "purpose": "Form field focus."
-      },
-      {
-        "name": "display-text-shadow",
-        "value": "0 0 10px rgba(0,0,0,0.5)",
-        "purpose": "Text shadow on gold display text over the star field."
-      }
-    ],
+    "shadows": [],
     "motion": [
       {
         "name": "ease-out-quart",
@@ -437,7 +366,7 @@
       "refersTo": "button-primary",
       "description": "The single gold action on a page (Send Message, Download Resume).",
       "html": "<button class=\"ds-btn-primary\">Send Message</button>",
-      "css": ".ds-btn-primary { background: var(--color-gold, #d4af37); color: var(--color-space, #000000); font-family: 'Roboto Mono', monospace; font-size: 1.1rem; font-weight: 700; padding: 16px 32px; border: none; border-radius: 5px; cursor: pointer; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1), transform 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-btn-primary:hover { background: var(--color-gold-deep, #a98c37); transform: translateY(-3px); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-space, #000000), 0 0 0 4px var(--color-gold, #d4af37); } .ds-btn-primary:disabled { background: #7d6b2e; cursor: not-allowed; transform: none; }"
+      "css": ".ds-btn-primary { background: var(--color-gold, #d4af37); color: var(--color-space, #000000); font-family: 'Roboto Mono', monospace; font-size: 1.1rem; font-weight: 700; padding: 16px 32px; border: none; border-radius: 5px; cursor: pointer; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-btn-primary:hover { background: var(--color-gold-deep, #a98c37); } .ds-btn-primary:active { } .ds-btn-primary:focus-visible { outline: none; } .ds-btn-primary:disabled { background: #7d6b2e; cursor: not-allowed; transform: none; }"
     },
     {
       "name": "Outline Button",
@@ -453,7 +382,7 @@
       "refersTo": "button-secondary",
       "description": "Ink-stroked button for non-primary form actions (Save Draft, Clear Form).",
       "html": "<button class=\"ds-btn-secondary\">Save Draft</button>",
-      "css": ".ds-btn-secondary { background: transparent; color: var(--color-ink, #d4d4d4); font-family: 'Roboto Mono', monospace; font-size: 1rem; padding: 16px 24px; border: 1px solid var(--color-ink, #d4d4d4); border-radius: 5px; cursor: pointer; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-btn-secondary:hover { background: var(--color-line, #333333); } .ds-btn-secondary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-gold, #d4af37); }"
+      "css": ".ds-btn-secondary { background: transparent; color: var(--color-ink, #d4d4d4); font-family: 'Roboto Mono', monospace; font-size: 1rem; padding: 16px 24px; border: 1px solid var(--color-ink, #d4d4d4); border-radius: 5px; cursor: pointer; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-btn-secondary:hover { background: var(--color-line, #333333); } .ds-btn-secondary:focus-visible { outline: none; }"
     },
     {
       "name": "Text Field",
@@ -461,15 +390,15 @@
       "refersTo": "input-field",
       "description": "Contact form field with a label above and a gold focus ring.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Name</span><input class=\"ds-field-input\" type=\"text\" placeholder=\"Your Name\"></label>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: 'Roboto Mono', monospace; } .ds-field-label { font-size: 1.1rem; font-weight: 700; color: var(--color-ink, #d4d4d4); } .ds-field-input { font-family: inherit; font-size: 1rem; color: #f0f0f0; background: rgba(61, 61, 61, 0.8); border: none; border-radius: 5px; padding: 16px; transition: box-shadow 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-field-input::placeholder { color: var(--color-muted, #a0a0a0); } .ds-field-input:focus, .ds-field-input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-gold, #d4af37); }"
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: 'Roboto Mono', monospace; } .ds-field-label { font-size: 1.1rem; font-weight: 700; color: var(--color-ink, #d4d4d4); } .ds-field-input { font-family: inherit; font-size: 1rem; color: var(--color-ink, #d4d4d4); background: var(--color-surface, #1b1b1b); border: 1px solid var(--color-line, #333333); border: none; border-radius: 5px; padding: 16px; transition: box-shadow 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-field-input::placeholder { color: var(--color-muted, #a0a0a0); } .ds-field-input:focus, .ds-field-input:focus-visible { border-color: var(--color-gold, #d4af37); outline: 1px solid var(--color-gold, #d4af37); outline: none; }"
     },
     {
-      "name": "Navigation Menu",
+      "name": "Orbit Navigation (label layer)",
       "kind": "nav",
-      "refersTo": "dropdown-menu",
-      "description": "Hamburger trigger and the gold-hairline dropdown with destination-colored hover tints.",
-      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-burger\" aria-label=\"Toggle navigation\" aria-expanded=\"true\"><span></span><span></span><span></span></button><div class=\"ds-nav-menu\"><a class=\"ds-nav-item ds-nav-gold\" href=\"#\">About</a><a class=\"ds-nav-item ds-nav-gold\" href=\"#\">Projects</a><a class=\"ds-nav-item ds-nav-emerald\" href=\"#\">Trading</a><a class=\"ds-nav-item ds-nav-coral\" href=\"#\">Contact</a><a class=\"ds-nav-item ds-nav-github\" href=\"#\">GitHub</a></div></nav>",
-      "css": ".ds-nav { position: relative; display: inline-flex; flex-direction: column; align-items: flex-end; gap: 12px; font-family: 'Roboto Mono', monospace; } .ds-nav-burger { background: transparent; border: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 5px; } .ds-nav-burger span { display: block; width: 25px; height: 3px; border-radius: 2px; background: var(--color-gold, #d4af37); transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-nav-burger:hover span, .ds-nav-burger:focus-visible span { background: var(--color-gold-bright, #ffd700); box-shadow: 0 0 8px rgba(212, 175, 55, 0.4); } .ds-nav-burger:focus-visible { outline: none; } .ds-nav-menu { width: 150px; background: rgba(27, 27, 27, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 5px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3); overflow: hidden; } .ds-nav-item { display: block; padding: 12px 15px; color: #ffffff; text-decoration: none; transition: background 200ms cubic-bezier(0.25, 1, 0.5, 1), color 200ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-nav-item:focus-visible { outline: none; } .ds-nav-gold:hover, .ds-nav-gold:focus-visible { background: rgba(212, 175, 55, 0.2); color: var(--color-gold, #d4af37); } .ds-nav-emerald:hover, .ds-nav-emerald:focus-visible { background: rgba(0, 230, 118, 0.2); color: var(--color-emerald, #00e676); } .ds-nav-coral:hover, .ds-nav-coral:focus-visible { background: rgba(255, 107, 107, 0.2); color: var(--color-coral, #ff6b6b); } .ds-nav-github:hover, .ds-nav-github:focus-visible { background: rgba(36, 100, 235, 0.2); color: var(--color-github, #2464eb); }"
+      "refersTo": "orbit-nav",
+      "description": "The HTML link layer of the brass orbit wheel: plain labels over the 3D orbs, gold for the current page. The wheel itself is a 3D scene and is not reproduced here.",
+      "html": "<nav class=\"ds-orbit\" aria-label=\"Site\"><a class=\"ds-orbit-link\" href=\"#\">Home</a><a class=\"ds-orbit-link\" aria-current=\"page\" href=\"#\">About</a><a class=\"ds-orbit-link\" href=\"#\">Projects</a><a class=\"ds-orbit-link\" href=\"#\">Goals</a></nav>",
+      "css": ".ds-orbit { display: flex; gap: 32px; font-family: 'Roboto Mono', monospace; font-size: 1rem; } .ds-orbit-link { color: var(--color-cream, #fff8e1); text-decoration: none; text-underline-offset: 4px; transition: color 200ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-orbit-link:hover, .ds-orbit-link:focus-visible { text-decoration: underline; outline: none; } .ds-orbit-link[aria-current=page] { color: var(--color-gold, #d4af37); }"
     },
     {
       "name": "Tech Chip",
@@ -477,7 +406,7 @@
       "refersTo": "chip-tech",
       "description": "Static technology tag on project cards and the project dialog.",
       "html": "<div class=\"ds-chips\"><span class=\"ds-chip-tech\">Python</span><span class=\"ds-chip-tech\">Flask</span><span class=\"ds-chip-tech\">+2 more</span></div>",
-      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Roboto Mono', monospace; font-size: 0.9rem; } .ds-chip-tech { display: inline-block; padding: 4px 10px; border-radius: 15px; background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.2); color: var(--color-ink, #d4d4d4); }"
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Roboto Mono', monospace; font-size: 0.9rem; } .ds-chip-tech { display: inline-block; padding: 4px 10px; border-radius: 5px; background: transparent; border: 1px solid var(--color-line, #333333); color: var(--color-ink, #d4d4d4); }"
     },
     {
       "name": "Status Pill",
@@ -493,7 +422,7 @@
       "refersTo": "card-project",
       "description": "Media-topped project card that lifts with a gold glow on hover.",
       "html": "<article class=\"ds-card-project\" tabindex=\"0\"><div class=\"ds-card-media\"></div><div class=\"ds-card-body\"><h3 class=\"ds-card-title\">Video Surveillance</h3><p class=\"ds-card-text\">Object detection over live camera feeds with a lightweight review interface.</p><div class=\"ds-card-links\"><a class=\"ds-card-link\" href=\"#\">GitHub</a></div></div></article>",
-      "css": ".ds-card-project { display: flex; flex-direction: column; max-width: 360px; overflow: hidden; background: var(--color-surface, #1b1b1b); border: 1px solid rgba(212, 175, 55, 0.1); border-radius: 10px; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3); font-family: 'Roboto Mono', monospace; transition: transform 300ms cubic-bezier(0.25, 1, 0.5, 1), border-color 300ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-card-project:hover, .ds-card-project:focus-visible { transform: translateY(-10px); border-color: rgba(212, 175, 55, 0.3); box-shadow: 0 15px 30px rgba(212, 175, 55, 0.2); outline: none; } .ds-card-media { height: 160px; background: linear-gradient(to bottom, rgba(0,0,0,0) 70%, rgba(0,0,0,0.8) 100%), radial-gradient(circle at 30% 40%, #0b1026, #000000); } .ds-card-body { padding: 24px; display: flex; flex-direction: column; } .ds-card-title { position: relative; margin: 0 0 16px; font-size: 1.6rem; font-weight: 700; color: var(--color-gold, #d4af37); } .ds-card-title::after { content: ''; position: absolute; left: 0; bottom: -8px; width: 40px; height: 3px; background: var(--color-gold, #d4af37); } .ds-card-text { margin: 0 0 16px; line-height: 1.6; color: var(--color-ink, #d4d4d4); } .ds-card-links { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 16px; } .ds-card-link { display: inline-block; padding: 8px 12px; border: 1px solid var(--color-gold, #d4af37); border-radius: 5px; color: var(--color-gold, #d4af37); font-weight: 700; text-decoration: none; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1), color 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-card-link:hover, .ds-card-link:focus-visible { background: var(--color-gold, #d4af37); color: var(--color-space, #000000); outline: none; }"
+      "css": ".ds-card-project { display: flex; flex-direction: column; max-width: 360px; overflow: hidden; background: var(--color-surface, #1b1b1b); border: 1px solid rgba(212, 175, 55, 0.15); border-radius: 10px; font-family: 'Roboto Mono', monospace; transition: border-color 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-card-project:hover, .ds-card-project:focus-visible { border-color: rgba(212, 175, 55, 0.4); outline: none; } .ds-card-media { height: 160px; background: linear-gradient(to bottom, rgba(0,0,0,0) 70%, rgba(0,0,0,0.8) 100%), radial-gradient(circle at 30% 40%, #0b1026, #000000); } .ds-card-body { padding: 24px; display: flex; flex-direction: column; } .ds-card-title { position: relative; margin: 0 0 16px; font-size: 1.6rem; font-weight: 700; color: var(--color-gold, #d4af37); } .ds-card-title::after { content: ''; position: absolute; left: 0; bottom: -8px; width: 40px; height: 3px; background: var(--color-gold, #d4af37); } .ds-card-text { margin: 0 0 16px; line-height: 1.6; color: var(--color-ink, #d4d4d4); } .ds-card-links { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 16px; } .ds-card-link { display: inline-block; padding: 8px 12px; border: 1px solid var(--color-gold, #d4af37); border-radius: 5px; color: var(--color-gold, #d4af37); font-weight: 700; text-decoration: none; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1), color 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-card-link:hover, .ds-card-link:focus-visible { background: var(--color-gold, #d4af37); color: var(--color-space, #000000); outline: none; }"
     },
     {
       "name": "Trading Stat Panel",
@@ -504,17 +433,17 @@
       "css": ".ds-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; font-family: 'Roboto Mono', monospace; } .ds-panel-data { background: var(--color-panel, #111111); border: 1px solid var(--color-line, #333333); border-radius: 10px; padding: 20px 24px; } .ds-stat-label { margin-bottom: 0.4rem; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-faint, #8a8a8a); } .ds-stat-value { font-size: 1.5rem; color: var(--color-ink, #d4d4d4); } .ds-up { color: var(--color-emerald, #00e676); } .ds-down { color: var(--color-coral, #ff6b6b); }"
     },
     {
-      "name": "Glass Panel",
+      "name": "Flat Panel",
       "kind": "card",
-      "refersTo": "panel-glass",
-      "description": "Translucent blurred panel floating over the sky (Contact, Hero).",
-      "html": "<section class=\"ds-panel-glass\"><h2 class=\"ds-panel-glass-title\">Contact Me</h2><p class=\"ds-panel-glass-text\">Fill out the form below or reach out by <a href=\"#\">email</a>.</p></section>",
-      "css": ".ds-panel-glass { max-width: 640px; padding: 48px; background: rgba(27, 27, 27, 0.8); backdrop-filter: blur(10px); border-radius: 15px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); font-family: 'Roboto Mono', monospace; text-align: center; } .ds-panel-glass-title { margin: 0 0 24px; font-size: 3rem; font-weight: 700; color: var(--color-gold, #d4af37); } .ds-panel-glass-text { margin: 0; font-size: 1.2rem; line-height: 1.6; color: var(--color-ink, #d4d4d4); } .ds-panel-glass-text a { color: var(--color-gold, #d4af37); text-decoration: none; } .ds-panel-glass-text a:hover, .ds-panel-glass-text a:focus-visible { text-decoration: underline; outline: none; }"
+      "refersTo": "panel-flat",
+      "description": "Flat dark panel with a gold hairline; no blur, no shadow.",
+      "html": "<section class=\"ds-panel-flat\"><h2 class=\"ds-panel-flat-title\">Contact Me</h2><p class=\"ds-panel-flat-text\">Fill out the form below or reach out by <a href=\"#\">email</a>.</p></section>",
+      "css": ".ds-panel-flat { max-width: 640px; padding: 48px; background: rgba(17, 17, 17, 0.9); border: 1px solid rgba(212, 175, 55, 0.2); border-radius: 10px; font-family: 'Roboto Mono', monospace; text-align: center; } .ds-panel-flat-title { margin: 0 0 24px; font-size: 3rem; font-weight: 700; color: var(--color-gold, #d4af37); } .ds-panel-flat-text { margin: 0; font-size: 1.2rem; line-height: 1.6; color: var(--color-ink, #d4d4d4); } .ds-panel-flat-text a { color: var(--color-gold, #d4af37); text-decoration: none; } .ds-panel-flat-text a:hover, .ds-panel-flat-text a:focus-visible { text-decoration: underline; outline: none; }"
     }
   ],
   "narrative": {
     "northStar": "The Gilded Observatory",
-    "overview": "The night sky seen through brass instruments. Gold is the instrument, space is the subject. Every surface is a dark field, and gold appears where a hand-made instrument would: the rim of a panel, the title engraved on it, the knob you turn. The content (projects, data, the live trading feed) sits inside those instruments like the stars sit inside the eyepiece. The direction is realism and minimalism. Real imagery does the atmospheric work: NASA's star map and Blue Marble Earth, Hevelius's engravings, the actual sky and sunlight for the visitor's time and place. The interface around it is reduced to what an instrument needs, so decoration added on top of the imagery (glass cards, glows, floating titles, per-link colours) is being retired page by page.\n\nDensity is moderate and calm. Pages are single centered columns with generous vertical air, a gold headline at the top, and dark translucent panels carrying the content. Type is entirely monospace, which keeps the instrument-readout feel and makes numbers align without effort. Motion comes from the real world (the sky's orientation, the Earth's turn, the sun's terminator) and from one authored moment per interaction; nothing loops for decoration.\n\nThe backdrop is a site-wide 3D celestial sphere: NASA SVS star imagery, d3-celestial stick figures and Stellarium constellation art in faint gold, with Johannes Hevelius's 1690 engravings for Orion, Ursa Major, Cygnus, Scorpius and Leo. It is oriented to the visitor's real sky for their time and an approximate location, with gentle pointer and scroll parallax. Pages sit on a 50% black scrim over it. It is the subject the instruments look at, so it stays dim and never competes with content.",
+    "overview": "The night sky seen through brass instruments. Gold is the instrument, space is the subject. Every surface is a dark field, and gold appears where a hand-made instrument would: the rim of a panel, the title engraved on it, the knob you turn. The content (projects, data, the live trading feed) sits inside those instruments like the stars sit inside the eyepiece. The direction is realism and minimalism. Real imagery does the atmospheric work: NASA's star map and Blue Marble Earth, Hevelius's engravings, the actual sky and sunlight for the visitor's time and place. The interface around it is reduced to what an instrument needs, so decoration added on top of the imagery (glass cards, glows, floating titles, per-link colours) has been retired.\n\nDensity is moderate and calm. Pages are single centered columns with generous vertical air, a gold headline at the top, and dark translucent panels carrying the content. Type is entirely monospace, which keeps the instrument-readout feel and makes numbers align without effort. Motion comes from the real world (the sky's orientation, the Earth's turn, the sun's terminator) and from one authored moment per interaction; nothing loops for decoration.\n\nThe backdrop is a site-wide 3D celestial sphere: NASA SVS star imagery, d3-celestial stick figures and Stellarium constellation art in faint gold, with Johannes Hevelius's 1690 engravings for Orion, Ursa Major, Cygnus, Scorpius and Leo. It is oriented to the visitor's real sky for their time and an approximate location, with gentle pointer and scroll parallax. Pages sit on a 50% black scrim over it. It is the subject the instruments look at, so it stays dim and never competes with content.",
     "keyCharacteristics": [
       "Gold on near-black; gold is an accent and an edge, never a fill for large areas.",
       "One typeface family (Roboto Mono) for every role.",
@@ -566,7 +495,7 @@
       "Do use `muted` for placeholders and secondary text and `faint` for labels inside data panels; both meet 4.5:1 contrast on the dark surfaces.",
       "Do reserve emerald and coral for state and sign (The Signal Pair Rule).",
       "Do let real imagery carry the atmosphere, and keep interface elements flat: a dark surface and a hairline (The Real Light Rule).",
-      "Do keep every new color, radius and shadow inside the `@theme` tokens in `src/index.css`, extending the theme when something is missing.",
+      "Do keep every new color and radius inside the `@theme` tokens in `src/index.css`, extending the theme when something is missing.",
       "Do keep the constellation sky dim and behind content; it is the subject, not a layer that competes with panels.",
       "Do credit every piece of real imagery where it appears (NASA, Stellarium/Johan Meuris, Hevelius via Wikimedia Commons)."
     ],
@@ -577,7 +506,7 @@
       "Don't use ad hoc grays for secondary or placeholder text.",
       "Don't introduce a second typeface or fall back to the default sans on controls.",
       "Don't use gold as a large background fill.",
-      "Don't add glass cards, glows, text shadows or looping decorative animation; they are the old look being retired.",
+      "Don't add glass cards, glows, box shadows, decorative text shadows or looping decorative animation; they are the retired look.",
       "Don't give links or controls their own colours; gold marks the current or primary item and everything else stays neutral."
     ]
   }

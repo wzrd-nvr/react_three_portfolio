@@ -28,12 +28,7 @@
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
-  --animate-fade-in-up: fade-in-up 2s ease-out;
 
-  @keyframes fade-in-up {
-    from { opacity: 0; transform: translateY(30px); }
-    to { opacity: 0.9; transform: translateY(0); }
-  }
 
 }
 
