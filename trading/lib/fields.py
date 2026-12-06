@@ -110,6 +110,7 @@ QUOTE_SYMBOL = "symbol"
 QUOTE_ASK = "ask_price"
 QUOTE_BID = "bid_price"
 QUOTE_LAST_TRADE = "last_trade_price"
+QUOTE_PREVIOUS_CLOSE = "previous_close"
 QUOTE_STATE = "state"
 QUOTE_STATE_ACTIVE = "active"
 
@@ -144,6 +145,12 @@ ORDER_PRICE = "price"
 ORDER_AVERAGE_PRICE = "average_price"
 ORDER_CREATED_AT = "created_at"
 ORDER_LAST_TRANSACTION_AT = "last_transaction_at"
+ORDER_STATE_FILLED = "filled"
+MONEY_AMOUNT = "amount"  # used when a dollar value arrives as {"amount", "currency_code"}
+PLACED_ORDER_STATE = ("data", "state")
+CANCELLED_ORDER_STATE = ("data", "state")
+# A response naming any other value under these keys belongs to another account.
+RESPONSE_ACCOUNT_KEYS = frozenset({"account_number", "rhs_account_number", "account"})
 
 # get_trade_approval_setting response: data.setting.*
 APPROVAL_SETTING = ("data", "setting")

@@ -25,6 +25,10 @@ class FakeDocument:
             raise RuntimeError("firestore down")
         self.db.writes[self.path] = {"data": data, "merge": merge, "timeout": timeout}
 
+    def get(self, retry=None, timeout=None):
+        data = self.db.config if self.path == "control/config" else None
+        return type("Snapshot", (), {"exists": data is not None, "to_dict": lambda _: data})()
+
 
 class FakeCollection:
     def __init__(self, db, name):
@@ -34,12 +38,31 @@ class FakeCollection:
         return FakeDocument(self.db, f"{self.name}/{doc_id}")
 
 
+class FakeBatch:
+    def __init__(self, db):
+        self.db, self.pending = db, []
+
+    def set(self, document, data, merge=False):
+        self.pending.append((document.path, {"data": data, "merge": merge, "timeout": None}))
+
+    def commit(self, retry=None, timeout=None):
+        if self.db.fail_commit:
+            raise RuntimeError("commit failed")
+        for path, write in self.pending:
+            self.db.writes[path] = {**write, "timeout": timeout}
+        self.db.commits += 1
+
+
 class FakeDb:
-    def __init__(self, fail=False):
-        self.writes, self.fail = {}, fail
+    def __init__(self, fail=False, config=None, fail_commit=False):
+        self.writes, self.fail, self.config = {}, fail, config
+        self.fail_commit, self.commits = fail_commit, 0
 
     def collection(self, name):
         return FakeCollection(self, name)
+
+    def batch(self):
+        return FakeBatch(self)
 
 
 @pytest.fixture(autouse=True)
@@ -300,6 +323,17 @@ def test_quote_capture_prefers_the_ask():
     assert quote["ts"]
 
 
+def test_quote_capture_keeps_the_last_trade_and_previous_close():
+    run(event(tool_response=fixture_text("get_equity_quotes")))
+    quote = session_state.load("s1")["quotes"]["AAPL"]
+    assert (quote["last"], quote["previous_close"]) == ("351.900000", "351.910000")
+
+
+def test_quote_capture_drops_unusable_reference_prices():
+    run(event(tool_response=quote_response(ask_price="10.00", last_trade_price="0", previous_close="x")))
+    assert session_state.load("s1")["quotes"]["AAPL"].keys() == {"price", "ts"}
+
+
 def quote_response(**quote):
     return json.dumps({"data": {"results": [{"quote": {"symbol": "AAPL", "state": "active", **quote}}]}})
 
@@ -426,3 +460,100 @@ def test_unusable_order_responses_remember_nothing(tool, name, response):
     extra = {"error": "failed"} if response is None else {"tool_response": response}
     run(event(tool, name, tool_input={"account_number": ACCOUNT}, **extra))
     assert session_state.load("s1") == {}
+
+
+def config_db(fail_commit=False, **config):
+    return FakeDb(config={"enabled": True, "agentic_account": ACCOUNT, **config}, fail_commit=fail_commit)
+
+
+def public_writes(db):
+    return {path: write for path, write in db.writes.items() if path.startswith("public_")}
+
+
+def test_a_portfolio_read_publishes_the_snapshot_and_equity_by_merge():
+    db = run(event("get_portfolio", tool_input={"account_number": ACCOUNT},
+                   tool_response=fixture_text("get_portfolio")), config_db())  # fmt: skip
+    writes = public_writes(db)
+    assert set(writes) == {"public_snapshot/current", f"public_equity_history/{hook_today()}"}
+    assert writes["public_snapshot/current"]["data"]["equity_usd"] == 15.0
+    assert all(write["merge"] is True for write in writes.values())
+
+
+def hook_today():
+    from datetime import UTC, datetime
+
+    from lib import order_counter
+
+    return order_counter.et_date(datetime.now(UTC))
+
+
+def test_another_account_publishes_nothing():
+    db = run(event("get_portfolio", tool_input={"account_number": "900000002"},
+                   tool_response=fixture_text("get_portfolio")), config_db())  # fmt: skip
+    assert public_writes(db) == {}
+
+
+def test_a_failed_call_publishes_nothing():
+    db = run(event("get_portfolio", "PostToolUseFailure", tool_input={"account_number": ACCOUNT}, error="boom"), config_db())
+    assert public_writes(db) == {}
+
+
+def test_positions_are_valued_with_quotes_from_the_session():
+    run(event(tool_response=quote_response(ask_price="330.00")))
+    positions = json.dumps({"data": {"positions": [{"symbol": "AAPL", "quantity": "0.01", "average_buy_price": "300.00"}]}})
+    db = run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=positions), config_db())
+    [position] = db.writes["public_snapshot/current"]["data"]["positions"]
+    assert position["market_value_usd"] == 3.3
+
+
+def test_a_placed_order_records_the_run_id(monkeypatch):
+    monkeypatch.setenv("RUN_ID", "run-7")
+    response = json.dumps({"data": {"id": "o-1", "state": "queued"}})
+    db = run(event("place_equity_order", tool_input=review_input(), tool_response=response), config_db())
+    assert db.writes["public_trades/o-1"]["data"]["run_id"] == "run-7"
+
+
+def test_a_missing_config_publishes_nothing_and_logs_the_error(state_dir):
+    db = run(event("get_portfolio", tool_input={"account_number": ACCOUNT}, tool_response=fixture_text("get_portfolio")))
+    assert public_writes(db) == {}
+    assert "publish public documents" in (state_dir / hook.ERROR_LOG).read_text()
+
+
+def test_read_tools_without_projectors_do_not_read_the_config(state_dir):
+    db = FakeDb()
+    run(event(tool_response=fixture_text("get_equity_quotes")), db)
+    assert public_writes(db) == {}
+    assert not (state_dir / hook.ERROR_LOG).exists()
+
+
+@pytest.mark.parametrize("name", ["PostToolUseFailure", "PermissionDenied"])
+def test_only_successful_calls_publish_even_with_a_response(name):
+    db = run(event("get_portfolio", name, tool_input={"account_number": ACCOUNT},
+                   tool_response=fixture_text("get_portfolio")), config_db())  # fmt: skip
+    assert public_writes(db) == {}
+
+
+def test_the_starting_equity_from_the_config_sets_the_total_return():
+    db = run(event("get_portfolio", tool_input={"account_number": ACCOUNT},
+                   tool_response=fixture_text("get_portfolio")), config_db(starting_equity_usd=12))  # fmt: skip
+    assert db.writes["public_snapshot/current"]["data"]["total_return_usd"] == 3.0
+
+
+def test_public_documents_are_committed_together():
+    db = run(event("get_portfolio", tool_input={"account_number": ACCOUNT},
+                   tool_response=fixture_text("get_portfolio")), config_db())  # fmt: skip
+    assert db.commits == 1
+    assert len(public_writes(db)) == 2
+
+
+def test_a_failed_commit_publishes_nothing_and_logs_the_error(state_dir):
+    db = run(event("get_portfolio", tool_input={"account_number": ACCOUNT},
+                   tool_response=fixture_text("get_portfolio")), config_db(fail_commit=True))  # fmt: skip
+    assert public_writes(db) == {}
+    assert "publish public documents" in (state_dir / hook.ERROR_LOG).read_text()
+
+
+def test_nothing_to_publish_makes_no_commit():
+    db = run(event("get_portfolio", tool_input={"account_number": "900000002"},
+                   tool_response=fixture_text("get_portfolio")), config_db())  # fmt: skip
+    assert db.commits == 0

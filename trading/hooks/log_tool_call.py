@@ -10,7 +10,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lib import fields, limits, session_state, store
+from lib import fields, limits, projectors, session_state, store
 from lib.redact import REDACTED, redact, redact_text
 
 ERROR_LOG = "hook_errors.log"
@@ -56,6 +56,10 @@ def captured_quotes(payload: Any, now: datetime) -> dict[str, dict]:
         price = positive_price(quote.get(fields.QUOTE_ASK)) or positive_price(quote.get(fields.QUOTE_LAST_TRADE))
         if price:
             quotes[symbol] = {"price": price, "ts": now.isoformat()}
+            # The guard prices orders with "price"; the public page values positions with these.
+            for key, field in (("last", fields.QUOTE_LAST_TRADE), ("previous_close", fields.QUOTE_PREVIOUS_CLOSE)):
+                if value := positive_price(quote.get(field)):
+                    quotes[symbol][key] = value
     return quotes
 
 
@@ -166,6 +170,28 @@ def mark_robinhood_ok(db: Any, event: dict) -> None:
         )
 
 
+def publish(db: Any, event: dict, now: datetime) -> None:
+    """Merge the public documents projected from a successful call into Firestore."""
+    tool = event["tool_name"].removeprefix(fields.TOOL_PREFIX)
+    if event.get("hook_event_name") != "PostToolUse" or tool not in projectors.PROJECTORS:
+        return
+    config = store.current_config(tool, lambda: db)
+    quotes = session_state.load(event["session_id"]).get("quotes", {}) if tool == "get_equity_positions" else {}
+    documents = projectors.project(
+        event["tool_name"], event.get("tool_input") or {}, event.get("tool_response"),
+        config.get("agentic_account"), now, run_id=store.run_id(), quotes=quotes,
+        starting_equity=config.get("starting_equity_usd"),
+    )  # fmt: skip
+    if not documents:
+        return
+    # One batch, so a failure never leaves the snapshot and the daily history out of step.
+    batch = db.batch()
+    for path, data in documents:
+        collection, doc_id = path.split("/")
+        batch.set(db.collection(collection).document(doc_id), data, merge=True)
+    batch.commit(retry=None, timeout=FIRESTORE_TIMEOUT_SECONDS)
+
+
 def main(stdin: Any = None, make_client: Callable[[], Any] = store.client) -> int:
     try:
         event = json.load(stdin or sys.stdin)
@@ -194,6 +220,10 @@ def main(stdin: Any = None, make_client: Callable[[], Any] = store.client) -> in
         mark_robinhood_ok(db, event)
     except Exception:
         record_error("mark rh_ok")
+    try:
+        publish(db, event, now)
+    except Exception:
+        record_error("publish public documents")
     return 0
 
 

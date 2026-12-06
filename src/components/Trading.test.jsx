@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import Trading from './Trading';
 import useTradingFeed from '../hooks/useTradingFeed';
 
@@ -98,4 +98,27 @@ test('the badge goes offline as time passes without a new run', () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('switches the return between periods', () => {
+  useTradingFeed.mockReturnValue(
+    feed({
+      snapshot: { equity_usd: 20, total_return_usd: 5, total_return_pct: 33.33 },
+      history: [
+        { id: 'd1', date: '2000-01-01', equity_usd: 10 },
+        { id: 'd2', date: '2000-01-02', equity_usd: 16 },
+      ],
+      runs: [recentRun()],
+    }),
+  );
+  render(<Trading />);
+  expect(screen.getByRole('group', { name: 'Return period' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('$5.00 (33.33%)')).toBeInTheDocument();
+
+  const oneDay = screen.getByRole('button', { name: '1D' });
+  fireEvent.click(oneDay);
+  expect(oneDay).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByText('$4.00 (25.00%)')).toBeInTheDocument();
 });

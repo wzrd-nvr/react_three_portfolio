@@ -18,44 +18,12 @@ except BaseException:
     print(GUARD_ERROR, file=sys.stderr)
     raise SystemExit(2) from None
 
-FIRESTORE_TIMEOUT_SECONDS = 5
 REQUIRED_EVENT_FIELDS = ("session_id", "tool_use_id", "tool_name")
 NO_REVIEW = "no clear review from the last 5 minutes with identical parameters exists for this session"
-WRITE_TOOLS = frozenset({fields.TOOL_PLACE, fields.TOOL_CANCEL})
-CONFIG_FIELDS = (
-    "enabled",
-    "dry_run",
-    "max_order_usd",
-    "max_orders_per_day",
-    "allowed_symbols",
-    "agentic_account",
-)
 
 
 class Denied(Exception):
     pass
-
-
-def fetch_config(db: Any) -> dict:
-    snapshot = db.collection("control").document("config").get(retry=None, timeout=FIRESTORE_TIMEOUT_SECONDS)
-    if not snapshot.exists:
-        raise ValueError("control/config does not exist")
-    stored = snapshot.to_dict()
-    return {key: stored[key] for key in CONFIG_FIELDS if key in stored}
-
-
-def current_config(tool: str, db: Callable[[], Any]) -> dict:
-    """Reuse the config for read calls within a run, but never for a call that can trade."""
-    run = store.run_id()
-    cache_id = f"config-{run}" if run else None
-    if cache_id and tool not in WRITE_TOOLS:
-        cached = session_state.load(cache_id)
-        if cached:
-            return cached
-    config = fetch_config(db())
-    if cache_id:
-        session_state.save(cache_id, config)
-    return config
 
 
 def require_live_trading(config: dict) -> None:
@@ -115,7 +83,7 @@ def check(event: dict, db: Callable[[], Any], clock: Callable[[], datetime]) -> 
     if not isinstance(tool_input, dict):
         raise TypeError("tool_input must be an object")
 
-    config = current_config(tool, db)
+    config = store.current_config(tool, db)
     if config.get("enabled") is not True:
         raise Denied("trading is disabled")
     scoped = tool in fields.ACCOUNT_SCOPED_TOOLS or limits.names_an_account(tool_input)
