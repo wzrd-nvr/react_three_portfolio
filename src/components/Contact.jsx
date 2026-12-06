@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useContactFormStore } from '../stores/contactFormStore';
 
 const fieldClass =
-  'rounded-[5px] border-none bg-[rgba(61,61,61,0.8)] p-4 text-[1rem] text-[#f0f0f0] transition-all duration-300 ease-[ease] placeholder:text-[#757575] focus:shadow-[0_0_0_2px_var(--color-gold)] focus:outline-none';
+  'rounded-[5px] border-none bg-[rgba(61,61,61,0.8)] p-4 text-[1rem] text-[#f0f0f0] transition-all duration-300 ease-[ease] placeholder:text-muted focus:shadow-[0_0_0_2px_var(--color-gold)] focus:outline-none';
 
 const secondaryButtonClass =
   'cursor-pointer rounded-[5px] border border-ink bg-transparent px-6 py-4 text-[1rem] text-ink transition-all duration-300 ease-[ease] hover:bg-line';

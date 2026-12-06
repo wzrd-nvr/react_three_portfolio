@@ -66,7 +66,7 @@ const Resume = () => {
         <div className="mt-2.5 text-center">
           <button 
             onClick={toggleDebug} 
-            className="cursor-pointer border-none bg-transparent text-[0.8rem] text-[#777] underline"
+            className="cursor-pointer border-none bg-transparent text-[0.8rem] text-faint underline"
           >
             {debugMode ? 'Hide Debug Info' : 'Show Debug Info'}
           </button>

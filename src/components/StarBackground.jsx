@@ -13,8 +13,8 @@ const createStarField = (size, count, color, duration) => {
   
   // The offset copy 2000px below makes the -2000px drift loop seamlessly.
   return (
-    <div style={{ ...layerStyle, animation: `star-drift ${duration}s linear infinite` }}>
-      <div className="absolute top-[2000px]" style={layerStyle} />
+    <div data-impeccable-ignore="hard-offset-shadow" style={{ ...layerStyle, animation: `star-drift ${duration}s linear infinite` }}>
+      <div data-impeccable-ignore="hard-offset-shadow" className="absolute top-[2000px]" style={layerStyle} />
     </div>
   );
 };

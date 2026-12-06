@@ -27,6 +27,8 @@
   --color-github: #2464eb;
   --color-linkedin: #0077b5;
 
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
   --animate-float: float 4s ease-in-out infinite;
   --animate-fade-in-up: fade-in-up 2s ease-out;
   --animate-pulse-soft: pulse-soft 4s ease-in-out infinite;
@@ -71,6 +73,10 @@
 
   body {
     @apply bg-space font-mono text-ink overflow-x-hidden;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   section {

@@ -286,7 +286,7 @@ const About = () => {
               {skills.map((skill, index) => (
                 <div 
                   key={index}
-                  className={`bg-surface text-white border border-gold rounded-[10px] p-3 flex items-center justify-center text-center text-[0.9rem] transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] origin-center cursor-pointer h-[45px] relative overflow-hidden hover:scale-110 hover:bg-gold hover:text-space hover:z-10 hover:shadow-[0_5px_15px_rgba(212,175,55,0.3)] ${shineClass} before:via-gold/20 before:duration-500`}
+                  className={`bg-surface text-white border border-gold rounded-[10px] p-3 flex items-center justify-center text-center text-[0.9rem] transition-all duration-300 ease-out-quart origin-center cursor-pointer h-[45px] relative overflow-hidden hover:scale-110 hover:bg-gold hover:text-space hover:z-10 hover:shadow-[0_5px_15px_rgba(212,175,55,0.3)] ${shineClass} before:via-gold/20 before:duration-500`}
                   style={{
                     borderColor: getCategoryColor(skill.category),
                     animationDelay: `${index * 0.05}s`,

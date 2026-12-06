@@ -43,7 +43,7 @@ const Navigation = () => {
   return (
     <div className="fixed top-0 left-0 w-full h-screen z-10 bg-night">
       <div className="absolute w-full text-center z-5 top-[6%] max-md:top-[12%] pointer-events-none">
-        <h1 className="text-[3.5rem] max-md:text-[2.25rem] font-bold mb-4 bg-linear-45/srgb from-gold to-cream bg-clip-text text-transparent text-shadow-[0_0_10px_rgba(0,0,0,0.5)] animate-float">
+        <h1 className="text-[3.5rem] max-md:text-[2.25rem] font-bold mb-4 text-gold text-shadow-[0_0_10px_rgba(0,0,0,0.5)] animate-float">
           Angel Nivar
         </h1>
       </div>
@@ -119,7 +119,7 @@ const Navigation = () => {
       />
       
       <div className="absolute w-full text-center z-5 bottom-[7%] px-4 pointer-events-none">
-        <p className="text-[1.2rem] max-md:text-[1rem] font-light tracking-[2px] text-[#e0e0e0] text-shadow-[0_0_15px_rgba(0,0,0,0.8)] opacity-90 max-w-[800px] mx-auto animate-[fade-in-up_2s_ease-out,pulse-soft_4s_ease-in-out_infinite]">
+        <p className="text-[1.2rem] max-md:text-[1rem] font-light text-[#e0e0e0] text-shadow-[0_0_15px_rgba(0,0,0,0.8)] opacity-90 max-w-[800px] mx-auto animate-[fade-in-up_2s_ease-out,pulse-soft_4s_ease-in-out_infinite]">
           Exploring the infinite possibilities of technology
         </p>
       </div>
