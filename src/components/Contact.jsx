@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useContactFormStore } from '../stores/contactFormStore';
 
 const fieldClass =
-  'rounded-[5px] border-none bg-[rgba(61,61,61,0.8)] p-4 text-[1rem] text-[#f0f0f0] transition-all duration-300 ease-[ease] placeholder:text-muted focus:shadow-[0_0_0_2px_var(--color-gold)] focus:outline-none';
+  'rounded-[5px] border border-line bg-surface p-4 text-[1rem] text-ink transition-[border-color,box-shadow] duration-200 ease-out-quart placeholder:text-muted focus:border-gold focus:shadow-[0_0_0_1px_var(--color-gold)] focus:outline-none';
 
 const secondaryButtonClass =
-  'cursor-pointer rounded-[5px] border border-ink bg-transparent px-6 py-4 text-[1rem] text-ink transition-all duration-300 ease-[ease] hover:bg-line';
+  'cursor-pointer rounded-[5px] border border-ink bg-transparent px-6 py-4 text-[1rem] text-ink transition-colors duration-200 ease-out-quart hover:bg-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 
 const compactSecondaryButtonClass =
-  'cursor-pointer rounded-[5px] border border-ink bg-transparent px-2 py-1 text-[0.8rem] text-ink transition-all duration-300 ease-[ease] hover:bg-line';
+  'cursor-pointer rounded-[5px] border border-ink bg-transparent px-2 py-1 text-[0.8rem] text-ink transition-colors duration-200 ease-out-quart hover:bg-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 
 const formGroupClass = 'flex flex-col gap-2';
 
@@ -72,22 +72,22 @@ const Contact = () => {
       id="contact"
       className="relative flex min-h-screen flex-col items-center justify-center bg-space/50 px-5 py-20"
     >
-      <div className="relative z-[1] max-h-[80vh] w-full max-w-[800px] overflow-y-auto rounded-[15px] bg-surface/80 p-12 shadow-[0_10px_30px_rgba(0,0,0,0.3)] backdrop-blur-[10px] max-md:p-8">
+      <div className="relative z-[1] w-full max-w-[800px] rounded-[10px] border border-gold/20 bg-panel/90 p-12 max-md:px-6 max-md:py-8">
         <h2 className="mb-6 text-center text-[3rem] font-bold text-gold max-md:text-[2.5rem]">Contact Me</h2>
         
         <p className="mb-8 text-center text-[1.2rem] leading-[1.6] text-ink max-md:text-[1rem]">
           I'd love to hear from you! Fill out the form below or email me directly at{' '}
-          <a href="mailto:anivar.fw@gmail.com" className="text-gold no-underline hover:underline">anivar.fw@gmail.com</a>.
+          <a href="mailto:anivar.fw@gmail.com" className="text-gold underline-offset-4 hover:underline focus-visible:underline">anivar.fw@gmail.com</a>.
         </p>
         
         {formData.name && isDirty && (
-          <div className="mb-6 rounded-[5px] border border-[rgba(13,110,253,0.2)] bg-[rgba(13,110,253,0.1)] p-3 text-[0.9rem] text-[#a0c0ff]">
-            <strong className="text-gold">Your form data is being saved locally.</strong> If you leave this page and come back later, your draft will still be here.
+          <div className="mb-6 rounded-[5px] border border-line p-3 text-[0.9rem] text-muted">
+            <strong className="text-ink">Your form data is being saved locally.</strong> If you leave this page and come back later, your draft will still be here.
           </div>
         )}
         
         {formattedLastSaved && (
-          <div className="mb-4 flex items-center justify-between rounded-[5px] bg-[rgba(128,128,128,0.2)] p-2 text-center text-[0.9rem] text-ink">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-[5px] border border-line p-2 pl-3 text-[0.9rem] text-muted">
             <span>Last saved: {formattedLastSaved}</span>
             <button 
               type="button" 
@@ -100,13 +100,13 @@ const Contact = () => {
         )}
         
         {submitSuccess && (
-          <div className="mb-6 translate-y-0 rounded-[5px] bg-[rgba(40,167,69,0.9)] p-4 text-center font-bold text-white opacity-100 transition-all duration-500 ease-[ease] starting:-translate-y-2.5 starting:opacity-0">
+          <div role="status" className="mb-6 rounded-[5px] border border-emerald/50 bg-emerald/10 p-4 text-center font-bold text-emerald">
             Thanks for reaching out! I'll get back to you soon.
           </div>
         )}
         
         {submitError && (
-          <div className="mb-6 rounded-[5px] bg-[rgba(220,53,69,0.9)] p-4 text-center font-bold text-white">
+          <div role="alert" className="mb-6 rounded-[5px] border border-coral/50 bg-coral/10 p-4 text-center font-bold text-coral">
             {submitError}
           </div>
         )}
@@ -157,7 +157,7 @@ const Contact = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="cursor-pointer rounded-[5px] border-none bg-gold px-8 py-4 text-[1.1rem] font-bold text-space transition-all duration-300 ease-[ease] hover:-translate-y-[3px] hover:bg-gold-deep active:translate-y-px disabled:translate-none disabled:cursor-not-allowed disabled:bg-[#7d6b2e]"
+              className="cursor-pointer rounded-[5px] border-none bg-gold px-8 py-4 text-[1.1rem] font-bold text-space transition-colors duration-200 ease-out-quart hover:bg-gold-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:bg-gold-deep/60"
             >
               {isSubmitting ? 'Sending...' : 'Send Message'}
             </button>

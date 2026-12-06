@@ -1,7 +1,7 @@
 import React from "react";
 
 const creditLinkClass =
-  "underline underline-offset-2 hover:text-gold focus-visible:text-gold";
+  "underline underline-offset-2 transition-colors duration-200 ease-out-quart hover:text-gold focus-visible:text-gold";
 
 const SkyCreditText = () => (
   <>
@@ -71,7 +71,7 @@ const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="py-8 text-center relative z-1 bg-[#080808]/50">
+    <footer className="py-8 text-center relative z-1 bg-space/60 max-md:pb-24">
       <div className="max-w-[1200px] mx-auto px-4">
         <p className="text-[1rem] text-muted">
           &copy; {currentYear} Angel Nivar. All Rights Reserved.

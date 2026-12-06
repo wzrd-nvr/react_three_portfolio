@@ -2,12 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { projects } from '../lib/projects';
 
 const techTagClass =
-  'mr-2 mb-2 inline-block rounded-[15px] border border-gold/20 bg-gold/10 px-2.5 py-1 text-ink';
+  'mr-2 mb-2 inline-block rounded-[5px] border border-line px-2.5 py-1 text-ink';
 
 const projectLinkClass =
-  'mr-4 inline-block cursor-pointer rounded-[5px] border border-gold bg-transparent px-3 py-2 font-bold text-gold no-underline transition-all duration-300 ease-[ease] hover:bg-gold hover:text-space focus-visible:bg-gold focus-visible:text-space';
+  'mr-4 inline-block cursor-pointer rounded-[5px] border border-gold bg-transparent px-3 py-2 font-bold text-gold no-underline transition-colors duration-200 ease-out-quart hover:bg-gold hover:text-space focus-visible:bg-gold focus-visible:text-space focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 
-const projectLinksClass = 'mt-auto border-t border-white/10 pt-4';
+const projectLinksClass = 'mt-auto border-t border-line pt-4';
 
 const techUsedClass = 'my-4 text-[0.9rem] text-muted';
 
@@ -61,12 +61,12 @@ const Projects = () => {
               key={project.slug}
               id={project.slug}
               onClick={() => openProjectDetails(project)}
-              className="flex h-full scroll-mt-8 flex-col overflow-hidden rounded-[10px] border border-gold/10 bg-surface shadow-[0_10px_20px_rgba(0,0,0,0.3)] transition-all duration-300 ease-[ease] hover:-translate-y-2.5 hover:border-gold/30 hover:shadow-[0_15px_30px_rgba(212,175,55,0.2)]"
+              className="flex h-full scroll-mt-8 cursor-pointer flex-col overflow-hidden rounded-[10px] border border-gold/15 bg-surface transition-[border-color] duration-200 ease-out-quart hover:border-gold/40"
             >
-              <div className="group relative h-[220px] w-full overflow-hidden">
+              <div className="h-[220px] w-full overflow-hidden border-b border-line">
                 {project.media.type === 'video' ? (
                   <video
-                    className="h-full w-full object-cover transition-transform duration-500 ease-[ease] group-hover:scale-105"
+                    className="h-full w-full object-cover"
                     src={project.media.src}
                     poster={project.media.poster}
                     muted
@@ -81,19 +81,20 @@ const Projects = () => {
                   />
                 ) : (
                   <img
-                    className="h-full w-full object-cover transition-transform duration-500 ease-[ease] group-hover:scale-105"
+                    className="h-full w-full object-cover"
                     src={project.media.src}
                     alt={project.title}
                   />
                 )}
-                <div className="absolute top-0 left-0 h-full w-full bg-[linear-gradient(to_bottom,rgba(0,0,0,0)_70%,rgba(0,0,0,0.8)_100%)]" />
               </div>
               
               <div className="flex grow flex-col p-6">
-                <h3 className="relative mb-4 text-[1.6rem] font-bold text-gold after:absolute after:-bottom-2 after:left-0 after:h-[3px] after:w-10 after:bg-gold after:content-['']">
+                <h3 className="mb-3 text-[1.6rem] leading-tight font-bold text-gold">
                   {project.title}
                 </h3>
-                <p className="mb-4 line-clamp-4 grow leading-[1.6] text-ink">{project.description}</p>
+                <div className="mb-4 grow">
+                  <p className="line-clamp-4 leading-[1.6] text-ink">{project.description}</p>
+                </div>
                 
                 <div className={techUsedClass}>
                   {project.tech.slice(0, 4).map((tech, techIndex) => (
@@ -127,19 +128,21 @@ const Projects = () => {
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeModal();
           }}
-          className="m-auto max-h-[90vh] w-[calc(100%-40px)] max-w-[900px] overflow-y-auto rounded-[10px] border border-gold/30 bg-surface p-0 text-ink shadow-[0_15px_30px_rgba(0,0,0,0.3)] backdrop:bg-black/85 max-md:max-h-[80vh]"
+          className="m-auto max-h-[90vh] w-[calc(100%-40px)] max-w-[900px] overflow-y-auto rounded-[10px] border border-gold/30 bg-surface p-0 text-ink backdrop:bg-space/85 max-md:max-h-[80vh] transition-[opacity,translate,display,overlay] transition-discrete duration-300 ease-out-quart starting:open:translate-y-2 starting:open:opacity-0 motion-reduce:transition-none"
         >
             {selectedProject && (
               <>
-                <div className="flex items-center justify-between border-b border-white/10 p-5">
-                  <h3 id="project-dialog-title" className="m-0 text-[2rem] font-bold text-gold">{selectedProject.title}</h3>
+                <div className="flex items-center justify-between gap-4 border-b border-line p-5">
+                  <h3 id="project-dialog-title" className="m-0 text-[2rem] leading-tight font-bold text-gold max-md:text-[1.6rem]">{selectedProject.title}</h3>
                   <button
                     type="button"
                     aria-label="Close project details"
                     onClick={closeModal}
-                    className="cursor-pointer border-none bg-transparent text-[1.5rem] text-ink transition-all duration-300 ease-[ease] hover:text-gold"
+                    className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-[5px] border-none bg-transparent text-ink transition-colors duration-200 ease-out-quart hover:text-gold focus-visible:text-gold focus-visible:outline-2 focus-visible:outline-gold"
                   >
-                    ×
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                      <path d="M5 5l14 14M19 5L5 19" />
+                    </svg>
                   </button>
                 </div>
                 
@@ -167,17 +170,17 @@ const Projects = () => {
                   <p className="mb-5 leading-[1.8] text-ink">{selectedProject.description}</p>
                   
                   <div className={techUsedClass}>
-                    <h4 className="mb-2.5 font-bold text-gold">Technologies Used:</h4>
+                    <h4 className="mb-2.5 font-bold text-ink">Technologies Used:</h4>
                     {selectedProject.tech.map((tech, techIndex) => (
                       <span key={techIndex} className={techTagClass}>{tech}</span>
                     ))}
                   </div>
                 </div>
                 
-                <div className="flex items-center justify-between border-t border-white/10 p-5 max-md:flex-col max-md:gap-[15px]">
+                <div className="flex items-center justify-between border-t border-line p-5 max-md:flex-col max-md:gap-[15px]">
                   <div className="text-muted">Click outside or press Esc to close</div>
                   
-                  <div className={projectLinksClass}>
+                  <div>
                     {selectedProject.links.map((link, linkIndex) => (
                       <a 
                         key={linkIndex} 

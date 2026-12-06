@@ -2,10 +2,8 @@ import React from 'react';
 
 const Goals = () => {
   return (
-    <section id="goals" className="min-h-screen px-5 py-20 relative bg-space/50">
-      <div className="flex items-center justify-center h-screen text-center">
-        <p className="text-[1.8rem] text-gold font-light tracking-[2px] max-md:text-[1.3rem]">Coming Soon...</p>
-      </div>
+    <section id="goals" className="flex min-h-screen items-center justify-center px-5 py-20 relative bg-space/50">
+      <p className="text-center text-[1.8rem] text-gold max-md:text-[1.3rem]">Coming Soon...</p>
     </section>
   );
 };

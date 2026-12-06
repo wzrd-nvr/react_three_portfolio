@@ -4,7 +4,6 @@
   --font-mono: 'Roboto Mono', monospace;
 
   --color-gold: #d4af37;
-  --color-gold-bright: #ffd700;
   --color-gold-deep: #a98c37;
   --color-cream: #fff8e1;
   --color-brass: #c39b48;
@@ -17,7 +16,6 @@
   --color-faint: #8a8a8a;
 
   --color-space: #000000;
-  --color-space-deep: #050510;
   --color-night: #0b1026;
   --color-surface: #1b1b1b;
   --color-surface-deep: #0c0c0c;
@@ -37,11 +35,6 @@
     to { opacity: 0.9; transform: translateY(0); }
   }
 
-}
-
-@keyframes item-float {
-  0%, 100% { transform: translateY(var(--float-min)) scale(1); }
-  50% { transform: translateY(var(--float-max)) scale(1.05); }
 }
 
 @layer base {
