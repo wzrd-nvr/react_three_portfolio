@@ -8,6 +8,30 @@ from typing import Any
 TOOL_PREFIX = "mcp__robinhood__"
 TOOL_QUOTES = "get_equity_quotes"
 TOOL_REVIEW = "review_equity_order"
+TOOL_PLACE = "place_equity_order"
+TOOL_CANCEL = "cancel_equity_order"
+ALLOWED_TOOLS = frozenset(
+    {
+        "get_accounts",
+        "get_portfolio",
+        "get_equity_positions",
+        "get_equity_orders",
+        TOOL_QUOTES,
+        "get_equity_tradability",
+        "get_equity_historicals",
+        "get_equity_fundamentals",
+        "get_equity_analyst_ratings",
+        "get_earnings_calendar",
+        "get_index_quotes",
+        "get_realized_pnl",
+        "get_trade_approvals",
+        "get_trade_approval_setting",
+        "search",
+        TOOL_REVIEW,
+        TOOL_PLACE,
+        TOOL_CANCEL,
+    }
+)
 
 
 def response_payload(tool_response: Any) -> Any:
@@ -53,6 +77,12 @@ ORDER_LIMIT_PRICE = "limit_price"
 ORDER_STOP_PRICE = "stop_price"
 ORDER_TIME_IN_FORCE = "time_in_force"  # "gfd" | "gtc"
 ORDER_MARKET_HOURS = "market_hours"  # "regular_hours" | "extended_hours" | "all_day_hours"
+MARKET_HOURS_REGULAR = "regular_hours"
+ORDER_SIDES = frozenset({"buy", "sell"})
+ORDER_TYPE_MARKET = "market"
+ORDER_TYPE_LIMIT = "limit"
+ORDER_TYPE_STOP_MARKET = "stop_market"
+ORDER_TYPE_STOP_LIMIT = "stop_limit"
 
 ORDER_INPUT_FIELDS = (
     ORDER_SYMBOL,

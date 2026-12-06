@@ -1,13 +1,119 @@
-from datetime import datetime
+import math
+import re
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from lib import fields
+
+MAX_QUOTE_AGE = timedelta(minutes=5)
+PLAIN_DECIMAL = re.compile(r"[0-9]+(\.[0-9]+)?")
+ORDER_KEYS = frozenset({fields.ACCOUNT_PARAM, *fields.ORDER_INPUT_FIELDS})
+PRICE_FIELDS = (fields.ORDER_LIMIT_PRICE, fields.ORDER_STOP_PRICE)
+PRICES_BY_ORDER_TYPE = {
+    fields.ORDER_TYPE_MARKET: (),
+    fields.ORDER_TYPE_LIMIT: (fields.ORDER_LIMIT_PRICE,),
+    fields.ORDER_TYPE_STOP_MARKET: (fields.ORDER_STOP_PRICE,),
+    fields.ORDER_TYPE_STOP_LIMIT: (fields.ORDER_LIMIT_PRICE, fields.ORDER_STOP_PRICE),
+}
 
 
-def notional(tool_input: dict, quotes: dict, now: datetime) -> float | None:
-    raise NotImplementedError
+def positive_decimal(value: Any) -> Decimal | None:
+    if not isinstance(value, str) or not PLAIN_DECIMAL.fullmatch(value):
+        return None
+    number = Decimal(value)
+    return number if number > 0 else None
 
 
-def review_matches(tool_input: dict, reviews: list[dict]) -> bool:
-    raise NotImplementedError
+def fresh_quote_price(quote: Any, now: datetime) -> Decimal | None:
+    if not isinstance(quote, dict):
+        return None
+    try:
+        quoted_at = datetime.fromisoformat(quote["ts"])
+        age = now - quoted_at
+    except (KeyError, TypeError, ValueError):
+        return None
+    return positive_decimal(quote.get("price")) if timedelta(0) <= age <= MAX_QUOTE_AGE else None
 
 
-def account_ok(tool_input: dict, agentic_account: str) -> bool:
-    raise NotImplementedError
+def notional(tool_input: dict, quotes: dict, now: datetime) -> Decimal | None:
+    """Return the most an order can cost, or None when it cannot be priced safely."""
+    order_type = tool_input.get(fields.ORDER_TYPE)
+    if not isinstance(order_type, str) or order_type not in PRICES_BY_ORDER_TYPE:
+        return None
+    required = PRICES_BY_ORDER_TYPE[order_type]
+    if any(field not in required and field in tool_input for field in PRICE_FIELDS):
+        return None
+
+    quantity = tool_input.get(fields.ORDER_QUANTITY)
+    dollars = tool_input.get(fields.ORDER_DOLLAR_AMOUNT)
+    if (quantity is None) == (dollars is None):
+        return None
+    if dollars is not None:
+        return positive_decimal(dollars) if order_type == fields.ORDER_TYPE_MARKET else None
+
+    shares = positive_decimal(quantity)
+    quote = fresh_quote_price(quotes.get(tool_input.get(fields.ORDER_SYMBOL)), now)
+    prices = [positive_decimal(tool_input.get(field)) for field in required]
+    if shares is None or quote is None or None in prices:
+        return None
+    return shares * max([quote, *prices])
+
+
+def order_shape_ok(tool_input: dict) -> bool:
+    symbol = tool_input.get(fields.ORDER_SYMBOL)
+    side = tool_input.get(fields.ORDER_SIDE)
+    return (
+        set(tool_input) <= ORDER_KEYS
+        and isinstance(symbol, str)
+        and bool(symbol)
+        and isinstance(side, str)
+        and side in fields.ORDER_SIDES
+        and tool_input.get(fields.ORDER_MARKET_HOURS, fields.MARKET_HOURS_REGULAR) == fields.MARKET_HOURS_REGULAR
+    )
+
+
+def review_matches(tool_input: dict, reviews: Any) -> bool:
+    if not isinstance(reviews, list):
+        return False
+    return any(
+        isinstance(review, dict)
+        and review.get("order_checks_clear") is True
+        and all(review.get(key) == tool_input.get(key) for key in fields.ORDER_INPUT_FIELDS)
+        for review in reviews
+    )
+
+
+def names_an_account(tool_input: dict) -> bool:
+    return any("account" in key.lower() for key in tool_input)
+
+
+def account_ok(tool_input: dict, agentic_account: Any) -> bool:
+    if not isinstance(agentic_account, str) or not agentic_account:
+        return False
+    others = {key: value for key, value in tool_input.items() if key != fields.ACCOUNT_PARAM}
+    return tool_input.get(fields.ACCOUNT_PARAM) == agentic_account and not names_an_account(others)
+
+
+def symbol_allowed(symbol: str, allowed_symbols: Any) -> bool:
+    if not isinstance(allowed_symbols, list):
+        raise ValueError("allowed_symbols must be a list")
+    return not allowed_symbols or symbol in allowed_symbols
+
+
+def max_order_usd(value: Any) -> Decimal:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        raise ValueError("max_order_usd must be a positive number")
+    return Decimal(str(value))
+
+
+def max_orders_per_day(value: Any) -> int:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value < 0
+        or int(value) != value
+    ):
+        raise ValueError("max_orders_per_day must be a whole number")
+    return int(value)
