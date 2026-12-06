@@ -1,0 +1,18 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 7,
+  "total_cost_usd": 0.00807775,
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "stop_reason": "tool_use",
+  "terminal_reason": "completed",
+  "structured_output": {
+    "status": "ok",
+    "actions": [],
+    "rationale": "No strategy configured yet; no orders placed. Agentic account reviewed: $15.00 cash, no positions, no orders this run. No quotes fetched because no symbols held or under consideration.",
+    "no_trade_reason": "No strategy configured yet."
+  },
+  "permission_denials": [],
+  "result": "{\"status\": \"ok\", \"actions\": [], \"rationale\": \"No strategy configured yet; no orders placed. Agentic account reviewed: $15.00 cash, no positions, no orders this run. No quotes fetched because no symbols held or under consideration.\", \"no_trade_reason\": \"No strategy configured yet.\"}"
+}

@@ -1,0 +1,67 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__robinhood__get_accounts",
+      "mcp__robinhood__get_portfolio",
+      "mcp__robinhood__get_equity_positions",
+      "mcp__robinhood__get_equity_orders",
+      "mcp__robinhood__get_equity_quotes",
+      "mcp__robinhood__get_equity_tradability",
+      "mcp__robinhood__get_equity_historicals",
+      "mcp__robinhood__get_equity_fundamentals",
+      "mcp__robinhood__get_equity_analyst_ratings",
+      "mcp__robinhood__get_earnings_calendar",
+      "mcp__robinhood__get_index_quotes",
+      "mcp__robinhood__get_realized_pnl",
+      "mcp__robinhood__get_trade_approvals",
+      "mcp__robinhood__get_trade_approval_setting",
+      "mcp__robinhood__search",
+      "mcp__robinhood__review_equity_order",
+      "mcp__robinhood__place_equity_order",
+      "mcp__robinhood__cancel_equity_order"
+    ],
+    "deny": ["Bash", "Read", "Edit", "Write", "NotebookEdit", "Glob", "Grep", "WebFetch", "WebSearch", "Agent"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__robinhood__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python",
+            "args": ["${CLAUDE_PROJECT_DIR}/hooks/guard.py"],
+            "timeout": 20,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__robinhood__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python",
+            "args": ["${CLAUDE_PROJECT_DIR}/hooks/log_tool_call.py"],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "mcp__robinhood__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python",
+            "args": ["${CLAUDE_PROJECT_DIR}/hooks/log_tool_call.py"],
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
