@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from hooks import log_tool_call as hook
-from lib import session_state
+from lib import limits, session_state
 
 TRADING = Path(__file__).resolve().parents[1]
 FIXTURES = TRADING / "fixtures"
@@ -338,6 +338,8 @@ def test_review_capture_records_the_order_without_the_account():
     assert review["dollar_amount"] == "1.00"
     assert review["order_checks_clear"] is True
     assert "account_number" not in review
+    assert review["account"] == limits.account_fingerprint(ACCOUNT)
+    assert ACCOUNT not in json.dumps(review)
 
 
 def test_review_with_broker_alerts_is_marked_not_clear():

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from hooks import guard
-from lib import market_hours, order_counter, session_state
+from lib import limits, market_hours, order_counter, session_state
 
 TRADING = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 11, 18, 15, 0, tzinfo=UTC)
@@ -123,7 +123,10 @@ def seed(tool_input=None, price="1.50", age=timedelta(0), clear=True):
     reviewed = {key: value for key, value in (tool_input or order()).items() if key != "account_number"}
     session_state.save("s1", {
         "quotes": {"AAPL": {"price": price, "ts": (NOW - age).isoformat()}},
-        "reviews": [{**reviewed, "order_checks_clear": clear, "ts": NOW.isoformat()}],
+        "reviews": [{
+            **reviewed, "order_checks_clear": clear, "ts": NOW.isoformat(),
+            "account": limits.account_fingerprint((tool_input or order()).get("account_number")),
+        }],
     })  # fmt: skip
 
 
@@ -524,3 +527,47 @@ def test_the_real_counter_denies_at_the_limit(live_config, monkeypatch):
         codes.append(guard.main(io.StringIO(payload), lambda: db, lambda: NOW))
     assert codes == [0, 2]
     assert db.collection("order_counts").document("2026-11-18").get().to_dict()["count"] == 1
+
+
+@pytest.mark.parametrize("missing", ["session_id", "tool_use_id"])
+def test_events_missing_required_fields_are_denied(missing):
+    payload = {key: value for key, value in event().items() if key != missing}
+    assert guard.main(io.StringIO(json.dumps(payload)), FakeDb, lambda: NOW) == 2
+
+
+def test_a_review_for_a_previous_agentic_account_is_denied(slots):
+    tool_input = order()
+    seed(tool_input)
+    db = FakeDb({"agentic_account": OTHER_ACCOUNT})
+    assert_denied(run(event("place_equity_order", {**tool_input, "account_number": OTHER_ACCOUNT}), db), "review")
+    assert slots == []
+
+
+def ticking(*times):
+    remaining = iter(times)
+    return lambda: next(remaining)
+
+
+def test_the_clock_is_read_again_after_the_config_fetch(slots):
+    tool_input = share_order()
+    seed(tool_input, age=timedelta(seconds=299))
+    code = guard.main(
+        io.StringIO(json.dumps(event("place_equity_order", tool_input))),
+        FakeDb,
+        ticking(NOW, NOW + timedelta(seconds=2), NOW + timedelta(seconds=2)),
+    )
+    assert code == 2
+    assert slots == []
+
+
+def test_the_review_is_checked_again_with_a_fresh_clock_under_the_lock(slots):
+    tool_input = order()
+    seed(tool_input)
+    code = guard.main(
+        io.StringIO(json.dumps(event("place_equity_order", tool_input))),
+        FakeDb,
+        ticking(NOW, NOW, NOW + timedelta(seconds=301)),
+    )
+    assert code == 2
+    assert slots == []
+    assert len(session_state.load("s1")["reviews"]) == 1

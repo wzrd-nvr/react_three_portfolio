@@ -1,3 +1,4 @@
+import hashlib
 import math
 import re
 from datetime import datetime, timedelta
@@ -60,6 +61,8 @@ def notional(tool_input: dict, quotes: dict, now: datetime) -> Decimal | None:
     prices = [positive_decimal(tool_input.get(field)) for field in required]
     if shares is None or quote is None or None in prices:
         return None
+    if required and shares != shares.to_integral_value():
+        return None
     return shares * max([quote, *prices])
 
 
@@ -77,6 +80,11 @@ def order_shape_ok(tool_input: dict) -> bool:
     )
 
 
+def account_fingerprint(account: Any) -> str | None:
+    """Binds a review to its account without writing the account number to session state."""
+    return hashlib.sha256(account.encode()).hexdigest() if isinstance(account, str) and account else None
+
+
 def matching_review(tool_input: dict, reviews: Any, now: datetime) -> int | None:
     """Return the index of a recent clear review with identical order fields."""
     if not isinstance(reviews, list):
@@ -86,6 +94,7 @@ def matching_review(tool_input: dict, reviews: Any, now: datetime) -> int | None
             isinstance(review, dict)
             and review.get("order_checks_clear") is True
             and recent(review.get("ts"), now)
+            and review.get("account") == account_fingerprint(tool_input.get(fields.ACCOUNT_PARAM))
             and all(review.get(key) == tool_input.get(key) for key in fields.ORDER_INPUT_FIELDS)
         ):
             return index

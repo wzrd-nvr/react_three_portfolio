@@ -10,7 +10,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lib import fields, session_state, store
+from lib import fields, limits, session_state, store
 from lib.redact import REDACTED, redact, redact_text
 
 ERROR_LOG = "hook_errors.log"
@@ -65,6 +65,7 @@ def captured_review(tool_input: dict, payload: Any, now: datetime) -> dict | Non
         return None
     review = {key: tool_input[key] for key in fields.ORDER_INPUT_FIELDS if key in tool_input}
     review["order_checks_clear"] = data.get(fields.REVIEW_ORDER_CHECKS) == {}
+    review["account"] = limits.account_fingerprint(tool_input.get(fields.ACCOUNT_PARAM))
     review["ts"] = now.isoformat()
     return review
 

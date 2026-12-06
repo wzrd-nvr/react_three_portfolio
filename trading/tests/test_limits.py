@@ -59,6 +59,9 @@ def test_a_quote_exactly_five_minutes_old_is_accepted():
         (order(quantity="1"), quotes("NaN")),
         (order(quantity="1"), {"AAPL": "1.50"}),
         (order(type="limit", quantity="1", limit_price="1.00"), {}),
+        (order(type="limit", quantity="0.5", limit_price="2.00"), quotes("2.00")),
+        (order(type="stop_market", quantity="1.5", stop_price="1.00"), quotes()),
+        (order(type="stop_limit", quantity="2.25", limit_price="1.00", stop_price="1.00"), quotes()),
         (order(), quotes()),
         (order(quantity="1", dollar_amount="1.00"), quotes()),
         (order(type="limit", dollar_amount="1.00", limit_price="1.00"), quotes()),
@@ -118,7 +121,8 @@ def test_unsupported_orders_have_an_invalid_shape(overrides):
 
 def review(**overrides):
     return {"symbol": "AAPL", "side": "buy", "type": "market", "dollar_amount": "1.00",
-            "time_in_force": "gfd", "order_checks_clear": True, "ts": NOW.isoformat(), **overrides}  # fmt: skip
+            "time_in_force": "gfd", "order_checks_clear": True, "ts": NOW.isoformat(),
+            "account": limits.account_fingerprint(ACCOUNT), **overrides}  # fmt: skip
 
 
 def test_identical_clear_review_matches_and_the_account_is_ignored():
@@ -147,6 +151,9 @@ def test_any_matching_review_is_enough():
         [review(ts=(NOW + timedelta(seconds=1)).isoformat())],
         [review(ts="2026-11-18T15:00:00")],
         [{key: value for key, value in review().items() if key != "ts"}],
+        [review(account=limits.account_fingerprint("900000002"))],
+        [review(account=None)],
+        [{key: value for key, value in review().items() if key != "account"}],
     ],
 )
 def test_other_reviews_do_not_match(reviews):
@@ -233,3 +240,19 @@ def test_a_cancel_must_name_a_known_order():
 )
 def test_other_cancels_are_rejected(tool_input, known):
     assert limits.cancel_ok(tool_input, known) is False
+
+
+def test_whole_shares_written_with_decimals_are_accepted_for_limit_orders():
+    assert limits.notional(order(type="limit", quantity="1.0", limit_price="1.00"), quotes(), NOW) == Decimal("1.50")
+
+
+def test_account_fingerprints_hide_the_account():
+    fingerprint = limits.account_fingerprint(ACCOUNT)
+    assert ACCOUNT not in fingerprint
+    assert fingerprint == limits.account_fingerprint(ACCOUNT)
+    assert fingerprint != limits.account_fingerprint("900000002")
+
+
+@pytest.mark.parametrize("account", [None, "", 900000001])
+def test_missing_accounts_have_no_fingerprint(account):
+    assert limits.account_fingerprint(account) is None
