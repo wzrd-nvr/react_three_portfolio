@@ -255,7 +255,7 @@ const About = () => {
   return (
     <section
       id="about"
-      className="h-screen overflow-y-auto overflow-x-hidden relative bg-surface-deep [scrollbar-width:thin] [scrollbar-color:var(--color-line)_var(--color-surface-deep)] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-surface-deep [&::-webkit-scrollbar-thumb]:bg-line [&::-webkit-scrollbar-thumb]:rounded-md"
+      className="h-screen overflow-y-auto overflow-x-hidden relative bg-space/50 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_var(--color-surface-deep)] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-surface-deep [&::-webkit-scrollbar-thumb]:bg-line [&::-webkit-scrollbar-thumb]:rounded-md"
     >
       <div className="max-w-[1200px] mx-auto relative z-1 px-5">
         <h2 className="text-[3rem] font-bold text-gold mb-8 text-center pt-20 max-md:text-[2.5rem]">About Me</h2>

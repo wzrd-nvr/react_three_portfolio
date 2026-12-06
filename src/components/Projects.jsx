@@ -100,7 +100,7 @@ const Projects = () => {
   };
   
   return (
-    <section id="projects" className="relative min-h-screen bg-[rgba(10,10,10,0.3)] px-5 py-20">
+    <section id="projects" className="relative min-h-screen bg-space/50 px-5 py-20">
       <div className="relative z-[1] mx-auto max-w-[1200px]">
         <h2 className="mb-12 text-center text-[3rem] font-bold text-gold max-md:mb-8 max-md:text-[2.5rem]">
           My Projects

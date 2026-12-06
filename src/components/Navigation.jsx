@@ -41,7 +41,7 @@ const Navigation = () => {
   }, []);
   
   return (
-    <div className="fixed top-0 left-0 w-full h-screen z-10 bg-night">
+    <div className="fixed top-0 left-0 w-full h-screen z-10">
       <div className="absolute w-full text-center z-5 top-[6%] max-md:top-[12%] pointer-events-none">
         <h1 className="text-[3.5rem] max-md:text-[2.25rem] font-bold mb-4 text-gold text-shadow-[0_0_10px_rgba(0,0,0,0.5)] animate-float">
           Angel Nivar

@@ -4,6 +4,7 @@ import App from './App';
 import useTradingFeed from './hooks/useTradingFeed';
 
 vi.mock('./components/Navigation', () => ({ default: () => <nav>globe navigation</nav> }));
+vi.mock('./components/SkyBackground', () => ({ default: () => null }));
 vi.mock('./hooks/useTradingFeed');
 
 beforeEach(() => {
@@ -32,4 +33,17 @@ test('unknown paths redirect home', () => {
   render(<App />);
   expect(screen.getByText('globe navigation')).toBeInTheDocument();
   expect(window.location.pathname).toBe('/');
+});
+
+test('the home page credits the sky imagery without the page footer', () => {
+  render(<App />);
+  expect(screen.getByRole('link', { name: 'NASA/GSFC SVS' })).toHaveAttribute('href', 'https://svs.gsfc.nasa.gov/3895');
+  expect(screen.queryByText(/All Rights Reserved/)).not.toBeInTheDocument();
+});
+
+test('inner pages show the footer with the full sky credit', async () => {
+  window.history.pushState({}, '', '/trading');
+  render(<App />);
+  expect(await screen.findByText(/All Rights Reserved/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Free Art License' })).toHaveAttribute('href', 'https://artlibre.org/licence/lal/en/');
 });

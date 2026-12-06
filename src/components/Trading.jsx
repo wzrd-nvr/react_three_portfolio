@@ -201,7 +201,7 @@ function Trading() {
   }
 
   return (
-    <section className="min-h-screen bg-surface-deep px-5 pt-[100px] pb-20">
+    <section className="min-h-screen bg-space/50 px-5 pt-[100px] pb-20">
       <div className="mx-auto max-w-[1100px]">
         <header className="mb-8 flex flex-wrap items-baseline justify-between gap-4">
           <h2 className="text-[2.5rem] font-bold text-gold">Trading Agent</h2>

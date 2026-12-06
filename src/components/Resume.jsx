@@ -19,7 +19,7 @@ const Resume = () => {
   };
   
   return (
-    <section id="resume" className="relative min-h-screen bg-surface-deep px-5 py-20">
+    <section id="resume" className="relative min-h-screen bg-space/50 px-5 py-20">
       <div className="relative z-[1] mx-auto flex max-w-[1200px] flex-col items-center">
         <h2 className="mb-8 text-center text-[3rem] font-bold text-gold max-md:text-[2.5rem]">My Resume</h2>
         

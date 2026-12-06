@@ -70,7 +70,7 @@ const Contact = () => {
   return (
     <section
       id="contact"
-      className="relative flex min-h-screen flex-col items-center justify-center bg-surface-deep px-5 py-20"
+      className="relative flex min-h-screen flex-col items-center justify-center bg-space/50 px-5 py-20"
     >
       <div className="relative z-[1] max-h-[80vh] w-full max-w-[800px] overflow-y-auto rounded-[15px] bg-surface/80 p-12 shadow-[0_10px_30px_rgba(0,0,0,0.3)] backdrop-blur-[10px] max-md:p-8">
         <h2 className="mb-6 text-center text-[3rem] font-bold text-gold max-md:text-[2.5rem]">Contact Me</h2>
