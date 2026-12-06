@@ -3,8 +3,18 @@ export const PERIODS = ['1D', '1W', '1M', 'YTD', 'All'];
 const DAYS_BACK = { '1D': 1, '1W': 7, '1M': 30 };
 const EMPTY = { usd: null, pct: null };
 
-const isoDate = (date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+// History documents are keyed by the New York trading date, so period boundaries use it too.
+const easternDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/New_York',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const daysBefore = (isoDate, days) => {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day - days)).toISOString().slice(0, 10);
+};
 
 const change = (start, end) =>
   typeof start === 'number' && start > 0 && typeof end === 'number'
@@ -12,27 +22,26 @@ const change = (start, end) =>
     : EMPTY;
 
 // History holds one ascending entry per day. When a period reaches back before the
-// first recorded day, the return is measured from that first day instead.
-export function periodReturn(period, history, snapshot, today = new Date()) {
+// first loaded day, the return is measured from that day instead. All time comes only
+// from the published total return, because the loaded history may not reach inception.
+export function periodReturn(period, history, snapshot, now = new Date()) {
+  if (period === 'All') {
+    return typeof snapshot?.total_return_usd === 'number'
+      ? { usd: snapshot.total_return_usd, pct: snapshot.total_return_pct ?? null }
+      : EMPTY;
+  }
+
   const points = history.filter((entry) => typeof entry.equity_usd === 'number');
   const latest = typeof snapshot?.equity_usd === 'number' ? snapshot.equity_usd : points.at(-1)?.equity_usd;
-
-  if (period === 'All') {
-    if (typeof snapshot?.total_return_usd === 'number') {
-      return { usd: snapshot.total_return_usd, pct: snapshot.total_return_pct ?? null };
-    }
-    return change(points[0]?.equity_usd, latest);
-  }
+  const today = easternDate.format(now);
 
   let isBefore;
   if (period === 'YTD') {
-    const firstOfYear = `${today.getFullYear()}-01-01`;
+    const firstOfYear = `${today.slice(0, 4)}-01-01`;
     isBefore = (date) => date < firstOfYear;
   } else if (period in DAYS_BACK) {
-    const cutoff = new Date(today);
-    cutoff.setDate(cutoff.getDate() - DAYS_BACK[period]);
-    const cutoffDate = isoDate(cutoff);
-    isBefore = (date) => date <= cutoffDate;
+    const cutoff = daysBefore(today, DAYS_BACK[period]);
+    isBefore = (date) => date <= cutoff;
   } else {
     return EMPTY;
   }

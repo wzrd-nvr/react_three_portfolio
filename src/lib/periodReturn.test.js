@@ -1,6 +1,6 @@
 import { PERIODS, periodReturn } from './periodReturn';
 
-const TODAY = new Date(2026, 11, 6, 12, 0);
+const TODAY = new Date(Date.UTC(2026, 11, 6, 17, 0));
 const history = [
   { date: '2025-12-20', equity_usd: 10 },
   { date: '2026-01-02', equity_usd: 12 },
@@ -33,8 +33,29 @@ test('uses the published total return for All', () => {
   });
 });
 
-test('falls back to the first recorded day for All without a published return', () => {
-  expect(periodReturn('All', history, snapshot, TODAY)).toEqual({ usd: 10, pct: 100 });
+test.each([
+  ['an absent', snapshot],
+  ['an explicitly empty', { ...snapshot, total_return_usd: null, total_return_pct: null }],
+])('leaves All empty with %s published return', (_, snap) => {
+  expect(periodReturn('All', history, snap, TODAY)).toEqual({ usd: null, pct: null });
+});
+
+test('uses the New York date for period boundaries', () => {
+  const lateEvening = new Date(Date.UTC(2026, 11, 6, 2, 0));
+  const days = [
+    { date: '2026-12-04', equity_usd: 10 },
+    { date: '2026-12-05', equity_usd: 15 },
+  ];
+  expect(periodReturn('1D', days, { equity_usd: 15 }, lateEvening)).toEqual({ usd: 5, pct: 50 });
+});
+
+test('starts YTD from the New York year', () => {
+  const newYearsEve = new Date(Date.UTC(2027, 0, 1, 3, 0));
+  const days = [
+    { date: '2025-12-31', equity_usd: 8 },
+    { date: '2026-06-01', equity_usd: 10 },
+  ];
+  expect(periodReturn('YTD', days, { equity_usd: 12 }, newYearsEve)).toEqual({ usd: 4, pct: 50 });
 });
 
 test('falls back to the first recorded day when the period starts before it', () => {

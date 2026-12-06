@@ -182,11 +182,14 @@ def publish(db: Any, event: dict, now: datetime) -> None:
         config.get("agentic_account"), now, run_id=store.run_id(), quotes=quotes,
         starting_equity=config.get("starting_equity_usd"),
     )  # fmt: skip
+    if not documents:
+        return
+    # One batch, so a failure never leaves the snapshot and the daily history out of step.
+    batch = db.batch()
     for path, data in documents:
         collection, doc_id = path.split("/")
-        db.collection(collection).document(doc_id).set(
-            data, merge=True, retry=None, timeout=FIRESTORE_TIMEOUT_SECONDS
-        )
+        batch.set(db.collection(collection).document(doc_id), data, merge=True)
+    batch.commit(retry=None, timeout=FIRESTORE_TIMEOUT_SECONDS)
 
 
 def main(stdin: Any = None, make_client: Callable[[], Any] = store.client) -> int:

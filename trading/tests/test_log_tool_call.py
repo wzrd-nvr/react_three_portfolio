@@ -38,12 +38,31 @@ class FakeCollection:
         return FakeDocument(self.db, f"{self.name}/{doc_id}")
 
 
+class FakeBatch:
+    def __init__(self, db):
+        self.db, self.pending = db, []
+
+    def set(self, document, data, merge=False):
+        self.pending.append((document.path, {"data": data, "merge": merge, "timeout": None}))
+
+    def commit(self, retry=None, timeout=None):
+        if self.db.fail_commit:
+            raise RuntimeError("commit failed")
+        for path, write in self.pending:
+            self.db.writes[path] = {**write, "timeout": timeout}
+        self.db.commits += 1
+
+
 class FakeDb:
-    def __init__(self, fail=False, config=None):
+    def __init__(self, fail=False, config=None, fail_commit=False):
         self.writes, self.fail, self.config = {}, fail, config
+        self.fail_commit, self.commits = fail_commit, 0
 
     def collection(self, name):
         return FakeCollection(self, name)
+
+    def batch(self):
+        return FakeBatch(self)
 
 
 @pytest.fixture(autouse=True)
@@ -443,8 +462,8 @@ def test_unusable_order_responses_remember_nothing(tool, name, response):
     assert session_state.load("s1") == {}
 
 
-def config_db(**config):
-    return FakeDb(config={"enabled": True, "agentic_account": ACCOUNT, **config})
+def config_db(fail_commit=False, **config):
+    return FakeDb(config={"enabled": True, "agentic_account": ACCOUNT, **config}, fail_commit=fail_commit)
 
 
 def public_writes(db):
@@ -518,3 +537,23 @@ def test_the_starting_equity_from_the_config_sets_the_total_return():
     db = run(event("get_portfolio", tool_input={"account_number": ACCOUNT},
                    tool_response=fixture_text("get_portfolio")), config_db(starting_equity_usd=12))  # fmt: skip
     assert db.writes["public_snapshot/current"]["data"]["total_return_usd"] == 3.0
+
+
+def test_public_documents_are_committed_together():
+    db = run(event("get_portfolio", tool_input={"account_number": ACCOUNT},
+                   tool_response=fixture_text("get_portfolio")), config_db())  # fmt: skip
+    assert db.commits == 1
+    assert len(public_writes(db)) == 2
+
+
+def test_a_failed_commit_publishes_nothing_and_logs_the_error(state_dir):
+    db = run(event("get_portfolio", tool_input={"account_number": ACCOUNT},
+                   tool_response=fixture_text("get_portfolio")), config_db(fail_commit=True))  # fmt: skip
+    assert public_writes(db) == {}
+    assert "publish public documents" in (state_dir / hook.ERROR_LOG).read_text()
+
+
+def test_nothing_to_publish_makes_no_commit():
+    db = run(event("get_portfolio", tool_input={"account_number": "900000002"},
+                   tool_response=fixture_text("get_portfolio")), config_db())  # fmt: skip
+    assert db.commits == 0

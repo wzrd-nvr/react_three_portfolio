@@ -27,7 +27,7 @@ def dig(value: Any, path: tuple[str, ...]) -> Any:
 
 def decimal(value: Any) -> Decimal | None:
     if isinstance(value, dict):
-        value = value.get("amount")
+        value = value.get(fields.MONEY_AMOUNT)
     if not isinstance(value, str) or not NUMBER.fullmatch(value):
         return None
     try:
@@ -103,11 +103,11 @@ def market_price(quote: Any) -> Decimal | None:
 
 
 def day_change(positions: list, quotes: dict) -> float | None:
-    """Sum each position's move since the previous close, or None if any quote is missing."""
+    """Sum each position's last-trade move since the previous close, or None if any is unknown."""
     change = Decimal(0)
     for position in positions:
         quote = quotes.get(position["symbol"])
-        price, previous = market_price(quote), decimal(dig(quote, ("previous_close",)))
+        price, previous = decimal(dig(quote, ("last",))), decimal(dig(quote, ("previous_close",)))
         if price is None or previous is None:
             return None
         change += Decimal(str(position["quantity"])) * (price - previous)
@@ -180,7 +180,7 @@ def project_place(payload: Any, now: datetime, tool_input: dict, run_id: str | N
         "notional_usd": number(tool_input.get(fields.ORDER_DOLLAR_AMOUNT)),
         "quantity": number(tool_input.get(fields.ORDER_QUANTITY)),
         "avg_fill_price_usd": None,
-        "state": text(dig(payload, ("data", fields.ORDER_STATE))),
+        "state": text(dig(payload, fields.PLACED_ORDER_STATE)),
         "submitted_at": now,
         "updated_at": now,
         "filled_at": None,
@@ -190,7 +190,7 @@ def project_place(payload: Any, now: datetime, tool_input: dict, run_id: str | N
 
 def project_cancel(payload: Any, now: datetime, tool_input: dict, **_: Any) -> list[tuple[str, dict]]:
     order_id = tool_input.get(fields.CANCEL_ORDER_ID)
-    state = text(dig(payload, ("data", fields.ORDER_STATE)))
+    state = text(dig(payload, fields.CANCELLED_ORDER_STATE))
     if not isinstance(order_id, str) or not SAFE_DOC_ID.fullmatch(order_id) or state is None:
         return []
     return [(f"public_trades/{order_id}", {"state": state, "updated_at": now})]

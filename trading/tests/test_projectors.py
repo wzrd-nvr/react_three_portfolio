@@ -270,7 +270,7 @@ def held(symbol, quantity):
 def test_day_change_sums_each_position_since_the_previous_close():
     quotes = {
         "AAPL": {"price": "9.99", "last": "11.00", "previous_close": "10.00"},
-        "MSFT": {"price": "4.00", "previous_close": "5.00"},
+        "MSFT": {"price": "4.10", "last": "4.00", "previous_close": "5.00"},
     }
     [(_, doc)] = project("get_equity_positions", positions_response(held("AAPL", "2"), held("MSFT", "0.5")), quotes=quotes)
     assert doc["day_change_usd"] == 1.5
@@ -279,7 +279,13 @@ def test_day_change_sums_each_position_since_the_previous_close():
 
 @pytest.mark.parametrize(
     "quotes",
-    [{}, {"AAPL": {"price": "11.00"}}, {"AAPL": {"previous_close": "10.00"}}, {"AAPL": {"last": "x", "previous_close": "10"}}],
+    [
+        {},
+        {"AAPL": {"price": "11.00"}},
+        {"AAPL": {"previous_close": "10.00"}},
+        {"AAPL": {"last": "x", "previous_close": "10"}},
+        {"AAPL": {"price": "11.00", "previous_close": "10.00"}},
+    ],
 )
 def test_day_change_is_empty_when_any_quote_is_missing(quotes):
     [(_, doc)] = project("get_equity_positions", positions_response(held("AAPL", "2")), quotes=quotes)

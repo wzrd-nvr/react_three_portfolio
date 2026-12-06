@@ -146,6 +146,9 @@ ORDER_AVERAGE_PRICE = "average_price"
 ORDER_CREATED_AT = "created_at"
 ORDER_LAST_TRANSACTION_AT = "last_transaction_at"
 ORDER_STATE_FILLED = "filled"
+MONEY_AMOUNT = "amount"  # used when a dollar value arrives as {"amount", "currency_code"}
+PLACED_ORDER_STATE = ("data", "state")
+CANCELLED_ORDER_STATE = ("data", "state")
 # A response naming any other value under these keys belongs to another account.
 RESPONSE_ACCOUNT_KEYS = frozenset({"account_number", "rhs_account_number", "account"})
 
