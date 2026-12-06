@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T20:22:27+00:00",
+  "generatedAt": "2026-12-06T21:36:18.268052+00:00",
   "title": "Design System: Angel Nivar",
   "extensions": {
     "colorMeta": {
@@ -514,14 +514,14 @@
   ],
   "narrative": {
     "northStar": "The Gilded Observatory",
-    "overview": "The night sky seen through brass instruments. Gold is the instrument, space is the subject. Every surface is a dark field, and gold appears where a hand-made instrument would: the rim of a panel, the title engraved on it, the knob you turn. The content (projects, data, the live trading feed) sits inside those instruments like the stars sit inside the eyepiece. The system is a refinement of the incumbent gold-on-deep-space look, not a redesign; new work tightens what is there rather than introducing a new world.\n\nDensity is moderate and calm. Pages are single centered columns with generous vertical air, a gold headline at the top, and dark translucent panels carrying the content. Type is entirely monospace, which keeps the instrument-readout feel and makes numbers align without effort. Motion is slow and atmospheric at the page level (floating titles, drifting stars) and quick and decelerating at the control level.\n\nThe intended backdrop is a site-wide 3D constellation sky: real NASA star imagery, historical atlas-style constellation figures drawn in faint gold, oriented to the visitor's actual sky for their time and place, with gentle pointer and scroll parallax. It replaces today's CSS star-drift layers. It is the subject the instruments look at, so it stays dim and never competes with content; it has no tokens of its own yet.",
+    "overview": "The night sky seen through brass instruments. Gold is the instrument, space is the subject. Every surface is a dark field, and gold appears where a hand-made instrument would: the rim of a panel, the title engraved on it, the knob you turn. The content (projects, data, the live trading feed) sits inside those instruments like the stars sit inside the eyepiece. The direction is realism and minimalism. Real imagery does the atmospheric work: NASA's star map and Blue Marble Earth, Hevelius's engravings, the actual sky and sunlight for the visitor's time and place. The interface around it is reduced to what an instrument needs, so decoration added on top of the imagery (glass cards, glows, floating titles, per-link colours) is being retired page by page.\n\nDensity is moderate and calm. Pages are single centered columns with generous vertical air, a gold headline at the top, and dark translucent panels carrying the content. Type is entirely monospace, which keeps the instrument-readout feel and makes numbers align without effort. Motion comes from the real world (the sky's orientation, the Earth's turn, the sun's terminator) and from one authored moment per interaction; nothing loops for decoration.\n\nThe backdrop is a site-wide 3D celestial sphere: NASA SVS star imagery, d3-celestial stick figures and Stellarium constellation art in faint gold, with Johannes Hevelius's 1690 engravings for Orion, Ursa Major, Cygnus, Scorpius and Leo. It is oriented to the visitor's real sky for their time and an approximate location, with gentle pointer and scroll parallax. Pages sit on a 50% black scrim over it. It is the subject the instruments look at, so it stays dim and never competes with content.",
     "keyCharacteristics": [
       "Gold on near-black; gold is an accent and an edge, never a fill for large areas.",
       "One typeface family (Roboto Mono) for every role.",
-      "Dark translucent panels with gold hairline borders and soft, ambient black shadows.",
+      "Real imagery for atmosphere; flat dark surfaces with a gold hairline for content.",
       "Two signal colors (emerald, coral) reserved for state and data direction.",
       "Gently rounded corners (5px controls, 10px containers).",
-      "Decelerating motion; nothing bounces."
+      "Decelerating motion; nothing bounces or loops for decoration."
     ],
     "rules": [
       {
@@ -550,8 +550,8 @@
         "section": "typography"
       },
       {
-        "name": "The Floating Instrument Rule",
-        "body": "A panel over the sky gets translucency, blur, a hairline and an ambient shadow together. Data panels on solid `surface-deep` sections skip the blur and shadow and rely on the `line` border alone.",
+        "name": "The Real Light Rule",
+        "body": "Light, shadow and reflection belong to things that exist in 3D (the Earth, the sky, the brass instrument). Flat interface elements get a surface and a hairline, not glows, halos or decorative blur.",
         "section": "elevation"
       },
       {
@@ -565,9 +565,10 @@
       "Do use the `ease-out-quart` token (cubic-bezier(0.25, 1, 0.5, 1)) for interactive transitions, 200-300ms for controls and 500ms for media.",
       "Do use `muted` for placeholders and secondary text and `faint` for labels inside data panels; both meet 4.5:1 contrast on the dark surfaces.",
       "Do reserve emerald and coral for state and sign (The Signal Pair Rule).",
-      "Do give floating panels the full set: translucency, backdrop blur, gold hairline, ambient shadow.",
+      "Do let real imagery carry the atmosphere, and keep interface elements flat: a dark surface and a hairline (The Real Light Rule).",
       "Do keep every new color, radius and shadow inside the `@theme` tokens in `src/index.css`, extending the theme when something is missing.",
-      "Do keep the planned constellation sky dim and behind content; it is the subject, not a layer that competes with panels."
+      "Do keep the constellation sky dim and behind content; it is the subject, not a layer that competes with panels.",
+      "Do credit every piece of real imagery where it appears (NASA, Stellarium/Johan Meuris, Hevelius via Wikimedia Commons)."
     ],
     "donts": [
       "Don't use gradient text; headlines are solid gold.",
@@ -575,7 +576,9 @@
       "Don't use bounce or elastic easing, or overshooting springs; motion decelerates and settles.",
       "Don't use ad hoc grays for secondary or placeholder text.",
       "Don't introduce a second typeface or fall back to the default sans on controls.",
-      "Don't use gold as a large background fill."
+      "Don't use gold as a large background fill.",
+      "Don't add glass cards, glows, text shadows or looping decorative animation; they are the old look being retired.",
+      "Don't give links or controls their own colours; gold marks the current or primary item and everything else stays neutral."
     ]
   }
 }

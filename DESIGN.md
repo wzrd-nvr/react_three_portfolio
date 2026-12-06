@@ -159,29 +159,29 @@ components:
 
 **Creative North Star: "The Gilded Observatory"**
 
-The night sky seen through brass instruments. Gold is the instrument, space is the subject. Every surface is a dark field, and gold appears where a hand-made instrument would: the rim of a panel, the title engraved on it, the knob you turn. The content (projects, data, the live trading feed) sits inside those instruments like the stars sit inside the eyepiece. The system is a refinement of the incumbent gold-on-deep-space look, not a redesign; new work tightens what is there rather than introducing a new world.
+The night sky seen through brass instruments. Gold is the instrument, space is the subject. Every surface is a dark field, and gold appears where a hand-made instrument would: the rim of a panel, the title engraved on it, the knob you turn. The content (projects, data, the live trading feed) sits inside those instruments like the stars sit inside the eyepiece. The direction is realism and minimalism. Real imagery does the atmospheric work: NASA's star map and Blue Marble Earth, Hevelius's engravings, the actual sky and sunlight for the visitor's time and place. The interface around it is reduced to what an instrument needs, so decoration added on top of the imagery (glass cards, glows, floating titles, per-link colours) is being retired page by page.
 
-Density is moderate and calm. Pages are single centered columns with generous vertical air, a gold headline at the top, and dark translucent panels carrying the content. Type is entirely monospace, which keeps the instrument-readout feel and makes numbers align without effort. Motion is slow and atmospheric at the page level (floating titles, drifting stars) and quick and decelerating at the control level.
+Density is moderate and calm. Pages are single centered columns with generous vertical air, a gold headline at the top, and dark translucent panels carrying the content. Type is entirely monospace, which keeps the instrument-readout feel and makes numbers align without effort. Motion comes from the real world (the sky's orientation, the Earth's turn, the sun's terminator) and from one authored moment per interaction; nothing loops for decoration.
 
-The intended backdrop is a site-wide 3D constellation sky: real NASA star imagery, historical atlas-style constellation figures drawn in faint gold, oriented to the visitor's actual sky for their time and place, with gentle pointer and scroll parallax. It replaces today's CSS star-drift layers. It is the subject the instruments look at, so it stays dim and never competes with content; it has no tokens of its own yet.
+The backdrop is a site-wide 3D celestial sphere: NASA SVS star imagery, d3-celestial stick figures and Stellarium constellation art in faint gold, with Johannes Hevelius's 1690 engravings for Orion, Ursa Major, Cygnus, Scorpius and Leo. It is oriented to the visitor's real sky for their time and an approximate location, with gentle pointer and scroll parallax. Pages sit on a 50% black scrim over it. It is the subject the instruments look at, so it stays dim and never competes with content.
 
 **Key Characteristics:**
 - Gold on near-black; gold is an accent and an edge, never a fill for large areas.
 - One typeface family (Roboto Mono) for every role.
-- Dark translucent panels with gold hairline borders and soft, ambient black shadows.
+- Real imagery for atmosphere; flat dark surfaces with a gold hairline for content.
 - Two signal colors (emerald, coral) reserved for state and data direction.
 - Gently rounded corners (5px controls, 10px containers).
-- Decelerating motion; nothing bounces.
+- Decelerating motion; nothing bounces or loops for decoration.
 
 ## Colors
 
 A single warm metallic accent family on a cold, near-black field, with a green/red signal pair for data.
 
 ### Primary
-- **Observatory Gold** (gold): The instrument color. Section and page headlines, card titles, primary button fill, outline-button stroke, panel hairline borders (at 10-50% opacity), the hamburger bars, and the inline link color.
-- **Lens Flare Gold** (gold-bright): Brief highlights only: the hamburger bars on hover and the institution name on the education card. Never body text, never a fill.
+- **Observatory Gold** (gold): The instrument color. Section and page headlines, card titles, primary button fill, outline-button stroke, panel hairline borders (at 10-50% opacity), the current page in the orbit navigation, globe markers, and the inline link color.
+- **Lens Flare Gold** (gold-bright): Brief highlights only: the institution name on the education card. Never body text, never a fill.
 - **Tarnished Brass** (gold-deep): The pressed or hovered state of gold fills (primary button hover).
-- **Parchment Cream** (cream): Warm near-white for labels drawn in the 3D scene (globe pole and flag labels). Reserve it for text that sits directly over imagery or 3D.
+- **Parchment Cream** (cream): Warm near-white for labels drawn in the 3D scene (globe marker labels and orbit navigation labels). Reserve it for text that sits directly over imagery or 3D.
 
 ### Secondary
 - **Signal Emerald** (emerald): Positive values, gains, buy side, "Agent online", and the hover tint for the Goals, Resume and Trading menu items.
@@ -221,7 +221,7 @@ A single warm metallic accent family on a cold, near-black field, with a green/r
 **Character:** One monospace family across all roles reads as an instrument readout: precise, technical, a little engraved. Hierarchy comes from size, weight (400 and 700 only are loaded) and gold versus ink, not from a second face.
 
 ### Hierarchy
-- **Display** (700, 4.5rem; 3rem under 768px; normal line height): The name on the hero and globe pages (globe page uses 3.5rem / 2.25rem). Gold, with a soft dark text shadow so it holds over the star field.
+- **Display** (700, 3.5rem; 2.25rem under 768px; normal line height): The name on the globe page. Solid gold, no shadow, no animation.
 - **Headline** (700, 3rem; 2.5rem under 768px): One per page, centered, gold. Trading uses 2.5rem at all sizes.
 - **Title** (700, 1.6rem): Project card and education card titles, gold. Project card titles carry a short gold underline bar (40px by 3px) below.
 - **Title, panel** (700, 1.1rem): Titles inside data panels and the primary button label.
@@ -242,29 +242,26 @@ Every inner page is a full-viewport section (`min-height: 100vh`) with 80px vert
 
 Grids are fluid auto-fill: project cards at a 350px minimum with 30px gaps, trading stats at 180px minimum with 16px gaps, the About split at two equal columns from 768px up with a 48px gap. There is one breakpoint, 768px; below it headlines step down, grids collapse to one column, and panel padding shrinks (48px to 32px).
 
-The home route is different: a fixed, non-scrolling full-screen 3D globe on `night`, with the name floating at the top and controls pinned 30px from the top corners. Navigation everywhere else is a fixed hamburger at top 30px, right 30px.
+The home route is different: a fixed, non-scrolling full-screen realistic Earth over the sky, the name at the top, one faint instruction line and the tagline near the bottom, and a one-line sky credit. Navigation on every page is the orbit navigation: a small brass wheel fixed at the left edge, vertically centred.
 
 Spacing rhythm in use: 8, 12, 16, 24, 32, 48px, then the 80px section pad. Headline to content is 32-48px; stacked panels sit 32px apart.
 
 ## Elevation & Depth
 
-Depth is atmospheric and layered: dark translucent panels float over the star field, separated from it by backdrop blur (8-10px), a gold or graphite hairline, and a large, soft, low-opacity black shadow. Shadows are ambient, not structural; they say "this floats over space," not "this is clickable." The one exception is hover on gold-bordered cards and skill tiles, where the shadow picks up a faint gold glow as the element lifts.
+Real depth comes from the 3D scenes: the celestial sphere, the lit Earth and the brass orbit wheel, which use physically based light and reflections. Interface depth is minimal: a flat dark surface and a hairline separate content from the sky. The shadows and blur below are the incumbent vocabulary; new work does not add to it, and glows and decorative blur are being removed as pages are revisited.
 
 ### Shadow Vocabulary
 - **Floating panel** (`box-shadow: 0 10px 30px rgba(0,0,0,0.3)`): Contact panel, resume viewer, project dialog.
 - **Card at rest** (`box-shadow: 0 10px 20px rgba(0,0,0,0.3)`): Project cards.
 - **Card lifted, gold** (`box-shadow: 0 15px 30px rgba(212,175,55,0.2)`): Project card hover, paired with a 10px upward lift and a stronger gold border.
-- **Menu** (`box-shadow: 0 5px 15px rgba(0,0,0,0.3)`): Dropdown menus; the globe hints use the same shape at 0.4.
-- **Hero panel** (`box-shadow: 0 10px 25px rgba(0,0,0,0.5)`): The hero glass panel, heavier because it sits directly on stars.
-- **Gold glint** (`box-shadow: 0 0 8px rgba(212,175,55,0.4)`): Hamburger bars on hover.
 
 ### Named Rules
 
-**The Floating Instrument Rule.** A panel over the sky gets translucency, blur, a hairline and an ambient shadow together. Data panels on solid `surface-deep` sections skip the blur and shadow and rely on the `line` border alone.
+**The Real Light Rule.** Light, shadow and reflection belong to things that exist in 3D (the Earth, the sky, the brass instrument). Flat interface elements get a surface and a hairline, not glows, halos or decorative blur.
 
 ## Shapes
 
-Corners are gently curved, in two main steps: 5px for controls (buttons, inputs, menus, status banners) and 10px for containers (cards, data panels, dialogs, image tiles). The large glass contact panel and the tech chips use 15px; the status pill and the globe help button are fully round. Borders are 1px hairlines, gold at 10-50% opacity on anything that floats and `line` graphite on data panels; dividers inside cards are white at 10% or `rule`. The education card is the only element with a 2px solid gold border.
+Corners are gently curved, in two main steps: 5px for controls (buttons, inputs, menus, status banners) and 10px for containers (cards, data panels, dialogs, image tiles). The large glass contact panel and the tech chips use 15px; the status pill is fully round. Borders are 1px hairlines, gold at 10-50% opacity on anything that floats and `line` graphite on data panels; dividers inside cards are white at 10% or `rule`. The education card is the only element with a 2px solid gold border.
 
 **The Two Radii Rule.** Controls take 5px, containers take 10px. A new radius needs a reason the existing ones can't cover.
 
@@ -286,7 +283,7 @@ Engraved brass plates: solid gold for the one action that matters, outlines for 
 ### Cards / Containers
 - **Corner Style:** 10px (15px for the contact glass panel).
 - **Project card:** Surface fill, 10% gold hairline, card-at-rest shadow; media on top at 220px tall with a bottom-fade scrim, 24px body padding, links pinned to the bottom above a 10% white divider. Hover lifts 10px, strengthens the border to 30% gold, adds the gold shadow and zooms the media to 105%.
-- **Glass panel:** Surface at 80% with 10px blur and the floating-panel shadow, 48px padding (32px on mobile). Hero variant uses black at 60%, a 30% gold hairline and the heavier hero shadow.
+- **Glass panel:** Surface at 80% with 10px blur and the floating-panel shadow, 48px padding (32px on mobile).
 - **Data panel:** Panel fill, 1px `line` border, 10px radius, 20px by 24px padding, no shadow. Title in gold title-panel style.
 
 ### Inputs / Fields
@@ -295,10 +292,8 @@ Engraved brass plates: solid gold for the one action that matters, outlines for 
 - **Error / Success:** Full-width banners above the form (5px radius, 16px padding, bold white text) in translucent red or green. These use ad hoc colors today, not the signal pair.
 
 ### Navigation
-- **Hamburger:** Three 25px by 3px gold bars with 2px corners, 5px apart; they brighten to Lens Flare Gold with a gold glint on hover and morph into an X when open.
-- **Dropdown menu:** 150px wide, surface at 95% with 10px blur, 50% gold hairline, 5px radius, menu shadow. It fades in while sliding down 10px over 300ms, and is inert when closed.
-- **Menu items:** 12px by 15px, white text. Hover tints the row with the destination's color at 20% and switches the text to that color: gold for About/Projects, emerald for Goals/Resume/Trading, coral for Contact, the borrowed brand blues for GitHub and LinkedIn.
-- **Mobile:** The same menu at every size; no separate mobile treatment.
+- **Orbit navigation (signature):** A small brass wheel (hub, ring, eight spokes, eight orbs) fixed at the left edge, vertically centred, on every page and screen size. At rest it turns very slowly like a clock mechanism and stays still under reduced motion. Opening it expands the wheel into a large tilted orbit: the hub is Home and ring 1 holds About, Projects, Goals, Resume, Contact, Trading, GitHub and LinkedIn. Raising a page orb brings up a deeper ring 2 with that page's sections. Labels are plain text in the theme's light tokens with gold for the current page; the links underneath are real, keyboard-reachable elements.
+- **Globe markers:** On the home Earth, sections are small gold dots with short labels; they are buttons, and they fade out on the far side of the globe.
 
 ### Trading Readout (signature)
 The live trading view is the system's clearest instrument. A grid of stat tiles (data panels with an uppercase faint label over a 1.5rem numeral colored by sign), followed by stacked panels for the equity sparkline, positions table, trades table and run log. Tables are 0.9rem, right-aligned except the first column, with faint normal-weight headers and `rule` row dividers; they scroll horizontally rather than wrap. The sparkline is a single 2px stroke in emerald or coral by overall direction. The disclaimer sits centered below in faint 0.85rem.
@@ -310,9 +305,10 @@ The live trading view is the system's clearest instrument. A grid of stat tiles 
 - **Do** use the `ease-out-quart` token (cubic-bezier(0.25, 1, 0.5, 1)) for interactive transitions, 200-300ms for controls and 500ms for media.
 - **Do** use `muted` for placeholders and secondary text and `faint` for labels inside data panels; both meet 4.5:1 contrast on the dark surfaces.
 - **Do** reserve emerald and coral for state and sign (The Signal Pair Rule).
-- **Do** give floating panels the full set: translucency, backdrop blur, gold hairline, ambient shadow.
+- **Do** let real imagery carry the atmosphere, and keep interface elements flat: a dark surface and a hairline (The Real Light Rule).
 - **Do** keep every new color, radius and shadow inside the `@theme` tokens in `src/index.css`, extending the theme when something is missing.
-- **Do** keep the planned constellation sky dim and behind content; it is the subject, not a layer that competes with panels.
+- **Do** keep the constellation sky dim and behind content; it is the subject, not a layer that competes with panels.
+- **Do** credit every piece of real imagery where it appears (NASA, Stellarium/Johan Meuris, Hevelius via Wikimedia Commons).
 
 ### Don't:
 - **Don't** use gradient text; headlines are solid gold.
@@ -321,3 +317,5 @@ The live trading view is the system's clearest instrument. A grid of stat tiles 
 - **Don't** use ad hoc grays for secondary or placeholder text.
 - **Don't** introduce a second typeface or fall back to the default sans on controls.
 - **Don't** use gold as a large background fill.
+- **Don't** add glass cards, glows, text shadows or looping decorative animation; they are the old look being retired.
+- **Don't** give links or controls their own colours; gold marks the current or primary item and everything else stays neutral.
