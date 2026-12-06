@@ -6,7 +6,7 @@ from typing import Any
 
 from lib import fields
 
-MAX_QUOTE_AGE = timedelta(minutes=5)
+MAX_STATE_AGE = timedelta(minutes=5)
 PLAIN_DECIMAL = re.compile(r"[0-9]+(\.[0-9]+)?")
 ORDER_KEYS = frozenset({fields.ACCOUNT_PARAM, *fields.ORDER_INPUT_FIELDS})
 PRICE_FIELDS = (fields.ORDER_LIMIT_PRICE, fields.ORDER_STOP_PRICE)
@@ -25,15 +25,18 @@ def positive_decimal(value: Any) -> Decimal | None:
     return number if number > 0 else None
 
 
-def fresh_quote_price(quote: Any, now: datetime) -> Decimal | None:
-    if not isinstance(quote, dict):
-        return None
+def recent(timestamp: Any, now: datetime) -> bool:
     try:
-        quoted_at = datetime.fromisoformat(quote["ts"])
-        age = now - quoted_at
-    except (KeyError, TypeError, ValueError):
+        age = now - datetime.fromisoformat(timestamp)
+    except (TypeError, ValueError):
+        return False
+    return timedelta(0) <= age <= MAX_STATE_AGE
+
+
+def fresh_quote_price(quote: Any, now: datetime) -> Decimal | None:
+    if not isinstance(quote, dict) or not recent(quote.get("ts"), now):
         return None
-    return positive_decimal(quote.get("price")) if timedelta(0) <= age <= MAX_QUOTE_AGE else None
+    return positive_decimal(quote.get("price"))
 
 
 def notional(tool_input: dict, quotes: dict, now: datetime) -> Decimal | None:
@@ -70,17 +73,36 @@ def order_shape_ok(tool_input: dict) -> bool:
         and isinstance(side, str)
         and side in fields.ORDER_SIDES
         and tool_input.get(fields.ORDER_MARKET_HOURS, fields.MARKET_HOURS_REGULAR) == fields.MARKET_HOURS_REGULAR
+        and tool_input.get(fields.ORDER_TIME_IN_FORCE, fields.TIME_IN_FORCE_DAY) == fields.TIME_IN_FORCE_DAY
     )
 
 
-def review_matches(tool_input: dict, reviews: Any) -> bool:
+def matching_review(tool_input: dict, reviews: Any, now: datetime) -> int | None:
+    """Return the index of a recent clear review with identical order fields."""
     if not isinstance(reviews, list):
-        return False
-    return any(
-        isinstance(review, dict)
-        and review.get("order_checks_clear") is True
-        and all(review.get(key) == tool_input.get(key) for key in fields.ORDER_INPUT_FIELDS)
-        for review in reviews
+        return None
+    for index, review in enumerate(reviews):
+        if (
+            isinstance(review, dict)
+            and review.get("order_checks_clear") is True
+            and recent(review.get("ts"), now)
+            and all(review.get(key) == tool_input.get(key) for key in fields.ORDER_INPUT_FIELDS)
+        ):
+            return index
+    return None
+
+
+def review_matches(tool_input: dict, reviews: Any, now: datetime) -> bool:
+    return matching_review(tool_input, reviews, now) is not None
+
+
+def cancel_ok(tool_input: dict, known_order_ids: Any) -> bool:
+    order_id = tool_input.get(fields.CANCEL_ORDER_ID)
+    return (
+        set(tool_input) <= {fields.ACCOUNT_PARAM, fields.CANCEL_ORDER_ID}
+        and isinstance(order_id, str)
+        and isinstance(known_order_ids, list)
+        and order_id in known_order_ids
     )
 
 

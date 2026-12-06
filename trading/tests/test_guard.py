@@ -205,8 +205,62 @@ def test_dry_run_denies_cancel():
     assert_denied(run(event("cancel_equity_order", tool_input), FakeDb({"dry_run": True})), "dry run")
 
 
-def test_cancel_is_allowed_outside_dry_run():
+def test_cancel_is_allowed_outside_dry_run_for_an_order_seen_in_the_session():
+    session_state.save("s1", {"order_ids": ["abc"]})
     assert run(event("cancel_equity_order", {"account_number": ACCOUNT, "order_id": "abc"}))[0] == 0
+
+
+@pytest.mark.parametrize(
+    ("known", "tool_input"),
+    [
+        (None, {"account_number": ACCOUNT, "order_id": "abc"}),
+        (["other"], {"account_number": ACCOUNT, "order_id": "abc"}),
+        (["abc"], {"account_number": ACCOUNT}),
+        (["abc"], {"account_number": ACCOUNT, "order_id": "abc", "extra": "x"}),
+    ],
+)
+def test_cancel_of_an_order_not_seen_in_the_session_is_denied(known, tool_input):
+    if known is not None:
+        session_state.save("s1", {"order_ids": known})
+    assert_denied(run(event("cancel_equity_order", tool_input)), "not seen")
+
+
+def test_a_review_is_used_up_by_one_allowed_order(slots):
+    assert place()[0] == 0
+    assert_denied(run(event("place_equity_order", order())), "review")
+    assert len(slots) == 1
+
+
+def test_a_second_review_allows_a_second_order(slots):
+    tool_input = order()
+    seed(tool_input)
+    state = session_state.load("s1")
+    session_state.save("s1", {**state, "reviews": state["reviews"] * 2})
+    codes = [run(event("place_equity_order", tool_input))[0] for _ in range(3)]
+    assert codes == [0, 0, 2]
+    assert len(slots) == 2
+
+
+def test_a_denied_order_keeps_its_review():
+    place(order(dollar_amount="2.01"))
+    assert len(session_state.load("s1")["reviews"]) == 1
+
+
+def test_invalid_daily_limit_keeps_the_review():
+    place(db=FakeDb({"max_orders_per_day": None}))
+    assert len(session_state.load("s1")["reviews"]) == 1
+
+
+def test_a_review_older_than_five_minutes_is_denied(slots):
+    tool_input = order()
+    seed(tool_input)
+    assert_denied(run(event("place_equity_order", tool_input), now=NOW + timedelta(minutes=5, seconds=1)), "review")
+    assert slots == []
+
+
+def test_a_good_till_cancelled_order_is_denied(slots):
+    assert_denied(place(order(time_in_force="gtc")), "unsupported")
+    assert slots == []
 
 
 def test_dry_run_still_allows_reviews():
@@ -463,8 +517,10 @@ def test_the_real_counter_denies_at_the_limit(live_config, monkeypatch):
     document.update({"max_orders_per_day": 1})
     monkeypatch.setattr(order_counter, "reserve", REAL_RESERVE)
     tool_input = order()
-    seed(tool_input)
     payload = json.dumps(event("place_equity_order", tool_input))
-    codes = [guard.main(io.StringIO(payload), lambda: db, lambda: NOW) for _ in range(2)]
+    codes = []
+    for _ in range(2):
+        seed(tool_input)
+        codes.append(guard.main(io.StringIO(payload), lambda: db, lambda: NOW))
     assert codes == [0, 2]
     assert db.collection("order_counts").document("2026-11-18").get().to_dict()["count"] == 1

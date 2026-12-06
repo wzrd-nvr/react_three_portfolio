@@ -87,12 +87,12 @@ def test_orders_that_cannot_be_priced_return_none(tool_input, stored):
 
 
 def full_order(**overrides):
-    return order(account_number=ACCOUNT, dollar_amount="1.00", time_in_force="gfd", **overrides)
+    return order(**{"account_number": ACCOUNT, "dollar_amount": "1.00", "time_in_force": "gfd", **overrides})
 
 
 @pytest.mark.parametrize(
     "overrides",
-    [{}, {"market_hours": "regular_hours"}, {"side": "sell"}],
+    [{}, {"market_hours": "regular_hours"}, {"side": "sell"}, {"time_in_force": None}],
 )
 def test_supported_orders_have_a_valid_shape(overrides):
     assert limits.order_shape_ok(full_order(**overrides)) is True
@@ -108,6 +108,8 @@ def test_supported_orders_have_a_valid_shape(overrides):
         {"symbol": ["AAPL"]},
         {"tax_lots": []},
         {"unknown_field": "1"},
+        {"time_in_force": "gtc"},
+        {"time_in_force": "GFD"},
     ],
 )
 def test_unsupported_orders_have_an_invalid_shape(overrides):
@@ -120,11 +122,11 @@ def review(**overrides):
 
 
 def test_identical_clear_review_matches_and_the_account_is_ignored():
-    assert limits.review_matches(full_order(), [review()]) is True
+    assert limits.review_matches(full_order(), [review()], NOW) is True
 
 
 def test_any_matching_review_is_enough():
-    assert limits.review_matches(full_order(), [review(symbol="MSFT"), review()]) is True
+    assert limits.review_matches(full_order(), [review(symbol="MSFT"), review()], NOW) is True
 
 
 @pytest.mark.parametrize(
@@ -141,10 +143,14 @@ def test_any_matching_review_is_enough():
         [review(limit_price="1.00")],
         [review(order_checks_clear=False)],
         [{key: value for key, value in review().items() if key != "order_checks_clear"}],
+        [review(ts=(NOW - timedelta(seconds=301)).isoformat())],
+        [review(ts=(NOW + timedelta(seconds=1)).isoformat())],
+        [review(ts="2026-11-18T15:00:00")],
+        [{key: value for key, value in review().items() if key != "ts"}],
     ],
 )
 def test_other_reviews_do_not_match(reviews):
-    assert limits.review_matches(full_order(), reviews) is False
+    assert limits.review_matches(full_order(), reviews, NOW) is False
 
 
 def test_account_must_match_exactly():
@@ -199,3 +205,31 @@ def test_daily_limit_reads_console_numbers(value, expected):
 def test_invalid_daily_limits_raise(value):
     with pytest.raises(ValueError):
         limits.max_orders_per_day(value)
+
+
+def test_a_review_exactly_five_minutes_old_matches():
+    old = review(ts=(NOW - timedelta(seconds=300)).isoformat())
+    assert limits.review_matches(full_order(), [old], NOW) is True
+
+
+def test_matching_review_returns_the_first_match():
+    assert limits.matching_review(full_order(), [review(symbol="MSFT"), review(), review()], NOW) == 1
+
+
+def test_a_cancel_must_name_a_known_order():
+    assert limits.cancel_ok({"account_number": ACCOUNT, "order_id": "o-1"}, ["o-1"]) is True
+
+
+@pytest.mark.parametrize(
+    ("tool_input", "known"),
+    [
+        ({"account_number": ACCOUNT, "order_id": "o-2"}, ["o-1"]),
+        ({"account_number": ACCOUNT}, ["o-1"]),
+        ({"account_number": ACCOUNT, "order_id": ["o-1"]}, ["o-1"]),
+        ({"account_number": ACCOUNT, "order_id": "o-1"}, None),
+        ({"account_number": ACCOUNT, "order_id": "o-1"}, {"o-1": True}),
+        ({"account_number": ACCOUNT, "order_id": "o-1", "extra": "x"}, ["o-1"]),
+    ],
+)
+def test_other_cancels_are_rejected(tool_input, known):
+    assert limits.cancel_ok(tool_input, known) is False

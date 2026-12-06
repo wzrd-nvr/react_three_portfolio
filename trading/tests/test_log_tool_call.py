@@ -393,3 +393,34 @@ def test_script_exits_zero_on_malformed_input(tmp_path):
     )  # fmt: skip
     assert result.returncode == 0
     assert "read hook input" in (tmp_path / hook.ERROR_LOG).read_text()
+
+
+def orders_response(*ids):
+    return json.dumps({"data": {"orders": [{"id": order_id, "state": "filled"} for order_id in ids]}})
+
+
+def test_order_ids_from_order_lists_are_remembered_once():
+    run(event("get_equity_orders", tool_input={"account_number": ACCOUNT}, tool_response=orders_response("o-1", "o-2")))
+    run(event("get_equity_orders", tool_input={"account_number": ACCOUNT}, tool_response=orders_response("o-2", "o-3")))
+    assert session_state.load("s1")["order_ids"] == ["o-1", "o-2", "o-3"]
+
+
+def test_the_id_of_a_placed_order_is_remembered():
+    run(event("place_equity_order", tool_input=review_input(), tool_response=json.dumps({"data": {"id": "o-9"}})))
+    assert session_state.load("s1")["order_ids"] == ["o-9"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "name", "response"),
+    [
+        ("get_equity_orders", "PostToolUseFailure", None),
+        ("get_equity_orders", "PostToolUse", json.dumps({"data": {"orders": [{"id": 7}, {"state": "x"}, "o-1"]}})),
+        ("get_equity_orders", "PostToolUse", json.dumps({"data": {"orders": {"id": "o-1"}}})),
+        ("place_equity_order", "PostToolUse", json.dumps({"data": {"id": ""}})),
+        ("get_portfolio", "PostToolUse", json.dumps({"data": {"id": "o-1", "orders": [{"id": "o-2"}]}})),
+    ],
+)
+def test_unusable_order_responses_remember_nothing(tool, name, response):
+    extra = {"error": "failed"} if response is None else {"tool_response": response}
+    run(event(tool, name, tool_input={"account_number": ACCOUNT}, **extra))
+    assert session_state.load("s1") == {}

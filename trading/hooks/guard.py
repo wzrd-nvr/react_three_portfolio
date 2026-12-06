@@ -19,6 +19,7 @@ except BaseException:
     raise SystemExit(2) from None
 
 FIRESTORE_TIMEOUT_SECONDS = 5
+NO_REVIEW = "no clear review from the last 5 minutes with identical parameters exists for this session"
 WRITE_TOOLS = frozenset({fields.TOOL_PLACE, fields.TOOL_CANCEL})
 CONFIG_FIELDS = (
     "enabled",
@@ -61,6 +62,18 @@ def require_live_trading(config: dict) -> None:
         raise Denied("dry run is on, so orders cannot be placed or cancelled")
 
 
+def use_review(session_id: str, tool_input: dict, now: datetime) -> None:
+    """Remove the matching review under the state lock, so one review allows one order."""
+
+    def remove(state: dict) -> None:
+        index = limits.matching_review(tool_input, state.get("reviews"), now)
+        if index is None:
+            raise Denied(NO_REVIEW)
+        del state["reviews"][index]
+
+    session_state.update(session_id, remove)
+
+
 def check_order(event: dict, tool_input: dict, config: dict, db: Callable[[], Any], now: datetime) -> None:
     require_live_trading(config)
     if not limits.order_shape_ok(tool_input):
@@ -76,11 +89,12 @@ def check_order(event: dict, tool_input: dict, config: dict, db: Callable[[], An
         raise Denied("the order is over the per-order limit")
     if not limits.symbol_allowed(tool_input[fields.ORDER_SYMBOL], config.get("allowed_symbols")):
         raise Denied("the symbol is not on the allowed list")
-    if not limits.review_matches(tool_input, state.get("reviews")):
-        raise Denied("no clear review with identical parameters exists for this session")
+    if not limits.review_matches(tool_input, state.get("reviews"), now):
+        raise Denied(NO_REVIEW)
 
-    # Last, so that an order denied by any other check never uses up a slot.
     daily_limit = limits.max_orders_per_day(config.get("max_orders_per_day"))
+    use_review(event["session_id"], tool_input, now)
+    # Last, so that an order denied by any other check never uses up a slot.
     if not order_counter.reserve(db(), order_counter.et_date(now), daily_limit):
         raise Denied("the daily order limit has been reached")
 
@@ -103,6 +117,8 @@ def check(event: dict, db: Callable[[], Any], now: datetime) -> None:
 
     if tool == fields.TOOL_CANCEL:
         require_live_trading(config)
+        if not limits.cancel_ok(tool_input, session_state.load(event["session_id"]).get("order_ids")):
+            raise Denied("the order to cancel was not seen in this session's Agentic account orders")
     elif tool == fields.TOOL_PLACE:
         check_order(event, tool_input, config, db, now)
 
