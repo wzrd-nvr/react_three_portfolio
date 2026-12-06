@@ -14,7 +14,10 @@ const SkyCreditText = () => (
     >
       NASA/Goddard Space Flight Center Scientific Visualization Studio
     </a>
-    . Constellation art: Johan Meuris, via{" "}
+    . Earth imagery:{" "}
+    <a className={creditLinkClass} href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" target="_blank" rel="noopener noreferrer">
+      NASA Earth Observatory
+    </a> (Blue Marble, Reto Stöckli; Black Marble, Joshua Stevens). Constellation art: Johan Meuris, via{" "}
     <a
       className={creditLinkClass}
       href="https://github.com/Stellarium/stellarium/tree/master/skycultures/modern"
@@ -43,6 +46,10 @@ export const SkyCredit = () => (
     <a className={creditLinkClass} href="https://svs.gsfc.nasa.gov/3895" target="_blank" rel="noopener noreferrer">
       NASA/GSFC SVS
     </a>
+    {' · '}Earth:{' '}
+    <a className={creditLinkClass} href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/" target="_blank" rel="noopener noreferrer">
+      NASA Earth Observatory
+    </a>
     {' · '}Art: Johan Meuris via{' '}
     <a
       className={creditLinkClass}
@@ -69,7 +76,7 @@ const Footer = () => {
         <p className="text-[1rem] text-muted">
           &copy; {currentYear} Angel Nivar. All Rights Reserved.
         </p>
-        <p className="mt-2 text-[0.8rem] text-faint">
+        <p className="mx-auto mt-2 max-w-[70ch] text-[0.8rem] text-faint">
           <SkyCreditText />
         </p>
       </div>
