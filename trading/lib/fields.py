@@ -11,6 +11,7 @@ TOOL_REVIEW = "review_equity_order"
 TOOL_PLACE = "place_equity_order"
 TOOL_CANCEL = "cancel_equity_order"
 TOOL_ORDERS = "get_equity_orders"
+TOOL_POSITIONS = "get_equity_positions"
 ALLOWED_TOOLS = frozenset(
     {
         "get_accounts",
@@ -28,6 +29,7 @@ ALLOWED_TOOLS = frozenset(
         "get_trade_approvals",
         "get_trade_approval_setting",
         "search",
+        "get_equity_technical_indicators",
         TOOL_REVIEW,
         TOOL_PLACE,
         TOOL_CANCEL,

@@ -45,6 +45,20 @@ def positive_price(text: Any) -> str | None:
     return str(text) if price.is_finite() and price > 0 else None
 
 
+def captured_positions(payload: Any, now: datetime) -> dict[str, dict] | None:
+    """Return held shares per symbol, or None when the response has no position list."""
+    positions = dig(payload, fields.POSITIONS)
+    if not isinstance(positions, list):
+        return None
+    held = {}
+    for position in positions:
+        symbol = dig(position, (fields.POSITION_SYMBOL,))
+        quantity = positive_price(dig(position, (fields.POSITION_QUANTITY,)))
+        if isinstance(symbol, str) and symbol and quantity:
+            held[symbol] = {"quantity": quantity, "ts": now.isoformat()}
+    return held
+
+
 def captured_quotes(payload: Any, now: datetime) -> dict[str, dict]:
     quotes = {}
     results = dig(payload, fields.QUOTE_RESULTS)
@@ -104,6 +118,11 @@ def update_session_state(event: dict, now: datetime) -> None:
         review = captured_review(event.get("tool_input") or {}, payload, now)
         if review:
             session_state.update(event["session_id"], lambda s: s.setdefault("reviews", []).append(review))
+    elif tool == fields.TOOL_POSITIONS:
+        # Replace, not merge: a symbol missing from the latest list is no longer held.
+        positions = captured_positions(payload, now)
+        if positions is not None:
+            session_state.update(event["session_id"], lambda s: s.__setitem__("positions", positions))
     elif tool in (fields.TOOL_ORDERS, fields.TOOL_PLACE):
         # The guard only lets account-scoped calls through for the Agentic account,
         # so every order seen here belongs to it.

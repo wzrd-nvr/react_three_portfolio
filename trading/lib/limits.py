@@ -8,6 +8,9 @@ from typing import Any
 from lib import fields
 
 MAX_STATE_AGE = timedelta(minutes=5)
+# Positions change only through this run's own orders, which reduce_position tracks,
+# so they may be older than quotes. The run itself is capped at ten minutes.
+MAX_POSITION_AGE = timedelta(minutes=30)
 PLAIN_DECIMAL = re.compile(r"[0-9]+(\.[0-9]+)?")
 ORDER_KEYS = frozenset({fields.ACCOUNT_PARAM, *fields.ORDER_INPUT_FIELDS})
 PRICE_FIELDS = (fields.ORDER_LIMIT_PRICE, fields.ORDER_STOP_PRICE)
@@ -26,18 +29,50 @@ def positive_decimal(value: Any) -> Decimal | None:
     return number if number > 0 else None
 
 
-def recent(timestamp: Any, now: datetime) -> bool:
+def recent(timestamp: Any, now: datetime, max_age: timedelta = MAX_STATE_AGE) -> bool:
     try:
         age = now - datetime.fromisoformat(timestamp)
     except (TypeError, ValueError):
         return False
-    return timedelta(0) <= age <= MAX_STATE_AGE
+    return timedelta(0) <= age <= max_age
 
 
 def fresh_quote_price(quote: Any, now: datetime) -> Decimal | None:
     if not isinstance(quote, dict) or not recent(quote.get("ts"), now):
         return None
     return positive_decimal(quote.get("price"))
+
+
+def held_shares(positions: Any, symbol: Any, now: datetime) -> Decimal | None:
+    position = positions.get(symbol) if isinstance(positions, dict) and isinstance(symbol, str) else None
+    if not isinstance(position, dict) or not recent(position.get("ts"), now, MAX_POSITION_AGE):
+        return None
+    return positive_decimal(position.get("quantity"))
+
+
+def shares_sold(tool_input: dict, quotes: dict, now: datetime) -> Decimal | None:
+    """Shares a sell removes: its quantity, or its dollar amount at the session quote."""
+    if fields.ORDER_QUANTITY in tool_input:
+        return positive_decimal(tool_input.get(fields.ORDER_QUANTITY))
+    dollars = positive_decimal(tool_input.get(fields.ORDER_DOLLAR_AMOUNT))
+    price = fresh_quote_price(quotes.get(tool_input.get(fields.ORDER_SYMBOL)), now)
+    return dollars / price if dollars is not None and price is not None else None
+
+
+def sell_within_position(tool_input: dict, positions: Any, quotes: dict, now: datetime) -> bool:
+    held = held_shares(positions, tool_input.get(fields.ORDER_SYMBOL), now)
+    sold = shares_sold(tool_input, quotes, now)
+    return held is not None and sold is not None and sold <= held
+
+
+def reduce_position(positions: dict, tool_input: dict, quotes: dict, now: datetime) -> None:
+    """Take an allowed sell out of the recorded position, so a second sell cannot reuse it."""
+    symbol = tool_input[fields.ORDER_SYMBOL]
+    remaining = held_shares(positions, symbol, now) - shares_sold(tool_input, quotes, now)
+    if remaining > 0:
+        positions[symbol] = {**positions[symbol], "quantity": format(remaining, "f")}
+    else:
+        del positions[symbol]
 
 
 def notional(tool_input: dict, quotes: dict, now: datetime) -> Decimal | None:

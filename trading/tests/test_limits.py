@@ -256,3 +256,58 @@ def test_account_fingerprints_hide_the_account():
 @pytest.mark.parametrize("account", [None, "", 900000001])
 def test_missing_accounts_have_no_fingerprint(account):
     assert limits.account_fingerprint(account) is None
+
+
+def positions(quantity="1", age_seconds=0, symbol="AAPL"):
+    return {symbol: {"quantity": quantity, "ts": (NOW - timedelta(seconds=age_seconds)).isoformat()}}
+
+
+def sell(**overrides):
+    return order(side="sell", **overrides)
+
+
+@pytest.mark.parametrize(
+    ("tool_input", "held", "expected"),
+    [
+        (sell(quantity="1"), positions("1"), True),
+        (sell(quantity="1.000001"), positions("1"), False),
+        (sell(dollar_amount="1.50"), positions("1"), True),
+        (sell(dollar_amount="1.51"), positions("1"), False),
+        (sell(quantity="1"), positions("1", age_seconds=1800), True),
+        (sell(quantity="1"), positions("1", age_seconds=1801), False),
+        (sell(quantity="1"), positions("1", age_seconds=-1), False),
+        (sell(quantity="1"), positions("1", symbol="MSFT"), False),
+        (sell(quantity="1"), {}, False),
+        (sell(quantity="1"), None, False),
+        (sell(quantity="1"), {"AAPL": {"quantity": "1"}}, False),
+        (sell(quantity="1"), positions("0"), False),
+        (sell(quantity="0"), positions("1"), False),
+        (sell(quantity="x"), positions("1"), False),
+    ],
+)
+def test_sells_must_fit_inside_the_recorded_position(tool_input, held, expected):
+    assert limits.sell_within_position(tool_input, held, quotes("1.50"), NOW) is expected
+
+
+def test_a_dollar_sell_needs_a_fresh_quote():
+    assert limits.sell_within_position(sell(dollar_amount="1.00"), positions("1"), {}, NOW) is False
+    assert limits.sell_within_position(sell(dollar_amount="1.00"), positions("1"), quotes(age_seconds=301), NOW) is False
+
+
+def test_reducing_a_position_keeps_the_remainder():
+    held = positions("1")
+    limits.reduce_position(held, sell(quantity="0.25"), {}, NOW)
+    assert held["AAPL"]["quantity"] == "0.75"
+    assert held["AAPL"]["ts"] == NOW.isoformat()
+
+
+def test_reducing_by_dollars_uses_the_quote():
+    held = positions("2")
+    limits.reduce_position(held, sell(dollar_amount="1.50"), quotes("1.50"), NOW)
+    assert held["AAPL"]["quantity"] == "1"
+
+
+def test_selling_the_whole_position_removes_it():
+    held = positions("0.5")
+    limits.reduce_position(held, sell(quantity="0.5"), {}, NOW)
+    assert held == {}
