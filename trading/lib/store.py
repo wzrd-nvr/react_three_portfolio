@@ -17,6 +17,7 @@ CONFIG_FIELDS = (
     "allowed_symbols",
     "agentic_account",
     "starting_equity_usd",
+    "daily_cost_cap_usd",
 )
 MAX_FIRESTORE_DEPTH = 20
 RESERVED_FIELD = re.compile(r"^__.*__$")

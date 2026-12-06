@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "actions", "rationale"],
+  "properties": {
+    "status": { "enum": ["ok", "rh_unavailable", "approval_required", "error"] },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["symbol", "side", "notional_usd"],
+        "properties": {
+          "symbol": { "type": "string", "pattern": "^[A-Z]{1,5}(\\.[A-Z]{1,2})?$" },
+          "side": { "enum": ["buy", "sell"] },
+          "notional_usd": { "type": "number" },
+          "order_id": { "type": "string" }
+        }
+      }
+    },
+    "rationale": { "type": "string", "maxLength": 500 },
+    "no_trade_reason": { "type": ["string", "null"] }
+  }
+}
