@@ -2,7 +2,7 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 import Navigation from './components/Navigation';
-import SimpleNav from './components/SimpleNav';
+import OrreryNav from './components/OrreryNav';
 import About from './components/About';
 import Projects from './components/Projects';
 import Goals from './components/Goals';
@@ -44,20 +44,11 @@ function App() {
         <SkyBackground />
       </Suspense>
       
-      {/*3D nav*/}
       <Routes>
         <Route path="/" element={<Navigation />} />
       </Routes>
-      
-      {/*simple nav*/}
-      <Routes>
-        <Route path="/about" element={<SimpleNav />} />
-        <Route path="/projects" element={<SimpleNav />} />
-        <Route path="/goals" element={<SimpleNav />} />
-        <Route path="/resume" element={<SimpleNav />} />
-        <Route path="/contact" element={<SimpleNav />} />
-        <Route path="/trading" element={<SimpleNav />} />
-      </Routes>
+
+      <OrreryNav />
       
       <div className="relative z-1">
         <Routes>

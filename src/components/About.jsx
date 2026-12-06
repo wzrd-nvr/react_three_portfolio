@@ -261,7 +261,7 @@ const About = () => {
         <h2 className="text-[3rem] font-bold text-gold mb-8 text-center pt-20 max-md:text-[2.5rem]">About Me</h2>
         
         <div className="grid grid-cols-1 gap-12 md:grid-cols-2">
-          <div>
+          <div id="story" className="scroll-mt-8">
             <p className={paragraphClass}>
               I'm a passionate developer with skills in a variety of technologies.
               I enjoy getting lost in learning and applying my skills to the fullest
@@ -280,7 +280,7 @@ const About = () => {
             </p>
           </div>
           
-          <div className="bg-panel/70 rounded-[10px] p-8 border border-line relative min-h-[300px]">
+          <div id="skills" className="bg-panel/70 rounded-[10px] p-8 border border-line relative min-h-[300px] scroll-mt-8">
             <h3 className="text-[1.8rem] font-bold text-gold mb-6">My Skills</h3>
             <div className="grid grid-cols-3 gap-[15px] max-md:grid-cols-2">
               {skills.map((skill, index) => (
@@ -300,7 +300,8 @@ const About = () => {
           </div>
           
           <div
-            className={`bg-linear-135/srgb from-panel/90 to-surface/80 border-2 border-gold rounded-xl p-10 mt-8 relative overflow-hidden transition-all duration-300 ease-[ease] hover:-translate-y-[5px] hover:shadow-[0_10px_30px_rgba(212,175,55,0.25)] ${shineClass} before:via-gold/10 before:duration-600`}
+            id="education"
+            className={`scroll-mt-8 bg-linear-135/srgb from-panel/90 to-surface/80 border-2 border-gold rounded-xl p-10 mt-8 relative overflow-hidden transition-all duration-300 ease-[ease] hover:-translate-y-[5px] hover:shadow-[0_10px_30px_rgba(212,175,55,0.25)] ${shineClass} before:via-gold/10 before:duration-600`}
           >
             <h3 className="text-[1.6rem] font-bold text-gold mb-[0.8rem] flex items-center gap-2.5">
               <span>🎓</span>

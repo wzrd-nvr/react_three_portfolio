@@ -28,9 +28,9 @@ function StatCard({ label, valueClassName = 'text-ink', children }) {
   );
 }
 
-function Panel({ title, children }) {
+function Panel({ id, title, children }) {
   return (
-    <div className={`${cardClass} mb-8`}>
+    <div id={id} className={`${cardClass} mb-8 scroll-mt-8`}>
       <h3 className={cardTitleClass}>{title}</h3>
       {children}
     </div>
@@ -109,11 +109,11 @@ function Trading() {
           <StatCard label="Last run">{lastRun ? lastRun.status : '—'}</StatCard>
         </div>
 
-        <Panel title="Equity">
+        <Panel id="equity" title="Equity">
           <EquityChart history={history} />
         </Panel>
 
-        <Panel title="Positions">
+        <Panel id="positions" title="Positions">
           {positions.length === 0 ? (
             <p className={emptyClass}>No open positions.</p>
           ) : (
@@ -146,7 +146,7 @@ function Trading() {
           )}
         </Panel>
 
-        <Panel title="Trades">
+        <Panel id="trades" title="Trades">
           {trades.length === 0 ? (
             <p className={emptyClass}>No trades yet.</p>
           ) : (
@@ -179,7 +179,7 @@ function Trading() {
           )}
         </Panel>
 
-        <Panel title="Recent runs">
+        <Panel id="runs" title="Recent runs">
           {runs.length === 0 ? (
             <p className={emptyClass}>No runs yet.</p>
           ) : (
