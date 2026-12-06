@@ -142,10 +142,8 @@ def test_public_runs_carry_only_safe_action_fields_and_a_masked_rationale(tmp_pa
         "status": "ok",
         "actions": [
             {"symbol": "AAPL", "side": "buy", "notional_usd": 1.5, "order_id": "o-1"},
-            {"symbol": "MSFT", "side": "sell", "notional_usd": "2"},
+            {"symbol": "MSFT", "side": "sell", "notional_usd": 2},
             {"symbol": "../x", "side": "buy", "notional_usd": 1},
-            {"symbol": "AAPL", "side": "short", "notional_usd": 1},
-            "AAPL",
         ],
         "rationale": "Bought AAPL in account 900000002 using token=abc. " + "x" * 600,
     }
@@ -153,11 +151,33 @@ def test_public_runs_carry_only_safe_action_fields_and_a_masked_rationale(tmp_pa
     public = db.docs["public_runs/run-1"]
     assert public["actions"] == [
         {"symbol": "AAPL", "side": "buy", "notional_usd": 1.5},
-        {"symbol": "MSFT", "side": "sell", "notional_usd": None},
+        {"symbol": "MSFT", "side": "sell", "notional_usd": 2.0},
     ]
     assert "900000002" not in public["rationale"]
     assert "abc" not in public["rationale"]
     assert len(public["rationale"]) == 500
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        {},
+        "AAPL",
+        {"symbol": "AAPL", "side": ["buy"], "notional_usd": 1},
+        {"symbol": "AAPL", "side": "short", "notional_usd": 1},
+        {"symbol": "AAPL", "side": "buy"},
+        {"symbol": "AAPL", "side": "buy", "notional_usd": "1"},
+        {"symbol": "AAPL", "side": "buy", "notional_usd": True},
+        {"symbol": 7, "side": "buy", "notional_usd": 1},
+        {"symbol": "AAPL", "side": "buy", "notional_usd": 1, "order_id": 9},
+    ],
+)
+def test_malformed_actions_make_the_result_invalid(tmp_path, sent, action):
+    result = {"status": "ok", "actions": [action], "rationale": "x"}
+    db = run(output_file(tmp_path, structured_output=result))
+    assert db.docs["runs/run-1"]["status"] == "error"
+    assert db.docs["public_runs/run-1"]["actions"] == []
+    assert "missing structured_output" in sent[0][1]
 
 
 def test_a_run_id_is_required(monkeypatch, tmp_path):

@@ -39,9 +39,25 @@ def valid_result(output: dict) -> dict | None:
     status = result.get("status")
     if not isinstance(status, str) or status not in RESULT_STATUSES:
         return None
-    if not isinstance(result.get("actions"), list) or not isinstance(result.get("rationale"), str):
+    actions = result.get("actions")
+    if not isinstance(actions, list) or not all(map(valid_action, actions)):
+        return None
+    if not isinstance(result.get("rationale"), str):
         return None
     return result
+
+
+def valid_action(action: Any) -> bool:
+    if not isinstance(action, dict):
+        return False
+    side, order_id = action.get("side"), action.get("order_id")
+    return (
+        isinstance(action.get("symbol"), str)
+        and isinstance(side, str)
+        and side in fields.ORDER_SIDES
+        and number(action.get("notional_usd")) is not None
+        and (order_id is None or isinstance(order_id, str))
+    )
 
 
 def number(value: Any) -> float | None:
@@ -56,7 +72,7 @@ def public_actions(actions: Any) -> list[dict]:
         symbol = action.get("symbol") if isinstance(action, dict) else None
         side = action.get("side") if isinstance(action, dict) else None
         amount = number(action.get("notional_usd")) if isinstance(action, dict) else None
-        if isinstance(symbol, str) and TICKER.fullmatch(symbol) and side in fields.ORDER_SIDES:
+        if isinstance(symbol, str) and TICKER.fullmatch(symbol) and isinstance(side, str) and side in fields.ORDER_SIDES:
             public.append({"symbol": symbol, "side": side, "notional_usd": amount})
     return public
 
