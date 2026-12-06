@@ -6,7 +6,14 @@ cd "$(dirname "$0")"
 export RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$RANDOM"
 export MODEL="${MODEL:-sonnet}"
 MAX_TURNS="${MAX_TURNS:-15}"
-MAX_BUDGET_USD="${MAX_BUDGET_USD:-0.50}"
+export MAX_BUDGET_USD="${MAX_BUDGET_USD:-0.50}"
+
+# Python alerts cover expected failures. This covers the script dying before Python can.
+alert() {
+  if [ -n "${NTFY_TOPIC:-}" ]; then
+    curl -fsS -m 10 -H "Title: Trading run error" -d "Run $RUN_ID: $1" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null || true
+  fi
+}
 
 if [ -f .env ]; then
   set -a
@@ -26,7 +33,14 @@ if [ "${TRADING_SECRETS:-}" = gcloud ]; then
 fi
 
 mkdir -p .state
-.venv/bin/python -m lib.preflight || exit 0
+preflight=0
+.venv/bin/python -m lib.preflight || preflight=$?
+if [ "$preflight" -eq 3 ]; then
+  exit 0
+elif [ "$preflight" -ne 0 ]; then
+  alert "preflight exited with $preflight"
+  exit "$preflight"
+fi
 
 # CLAUDE.md in this folder is not loaded when the repo root is the project, so the
 # procedure and the strategy go into the system prompt explicitly.
@@ -41,4 +55,8 @@ ${limit[@]+"${limit[@]}"} claude -p "Execute the trading run procedure in your s
   --append-system-prompt-file ".state/$RUN_ID.prompt.md" \
   --json-schema "$(cat result.schema.json)" \
   --output-format json < /dev/null > ".state/$RUN_ID.json" || true
-.venv/bin/python -m lib.postflight ".state/$RUN_ID.json"
+.venv/bin/python -m lib.postflight ".state/$RUN_ID.json" || {
+  code=$?
+  alert "postflight exited with $code"
+  exit "$code"
+}

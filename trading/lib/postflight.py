@@ -3,6 +3,7 @@
 import json
 import math
 import os
+import re
 import sys
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -14,6 +15,10 @@ from lib import alert, fields, store
 
 RESULT_STATUSES = frozenset({"ok", "rh_unavailable", "approval_required", "error"})
 MAX_RATIONALE = 500
+TICKER = re.compile(r"[A-Z]{1,5}(\.[A-Z]{1,2})?")
+# Account numbers written with spaces, dots or dashes between the digits.
+SEPARATED_DIGITS = re.compile(r"\d(?:[\s.\-]?\d){8,}")
+DEFAULT_MAX_BUDGET_USD = 0.50
 
 
 def read_output(path: Path) -> dict:
@@ -25,8 +30,14 @@ def read_output(path: Path) -> dict:
 
 
 def valid_result(output: dict) -> dict | None:
+    """Return structured_output only when it has every field result.schema.json requires."""
     result = output.get("structured_output")
-    if not isinstance(result, dict) or result.get("status") not in RESULT_STATUSES:
+    if not isinstance(result, dict):
+        return None
+    status = result.get("status")
+    if not isinstance(status, str) or status not in RESULT_STATUSES:
+        return None
+    if not isinstance(result.get("actions"), list) or not isinstance(result.get("rationale"), str):
         return None
     return result
 
@@ -43,14 +54,25 @@ def public_actions(actions: Any) -> list[dict]:
         symbol = action.get("symbol") if isinstance(action, dict) else None
         side = action.get("side") if isinstance(action, dict) else None
         amount = number(action.get("notional_usd")) if isinstance(action, dict) else None
-        if isinstance(symbol, str) and symbol.isalnum() and len(symbol) <= 10 and side in fields.ORDER_SIDES:
+        if isinstance(symbol, str) and TICKER.fullmatch(symbol) and side in fields.ORDER_SIDES:
             public.append({"symbol": symbol, "side": side, "notional_usd": amount})
     return public
 
 
-def public_rationale(text: Any) -> str:
-    """Mask account-like numbers and credentials before the text goes on the public page."""
-    return log_tool_call.mask(text, None)[:MAX_RATIONALE] if isinstance(text, str) else ""
+def public_rationale(text: Any, account: Any) -> str:
+    """Mask the Agentic account, account-like numbers and credentials before the text goes public."""
+    if not isinstance(text, str):
+        return ""
+    masked = log_tool_call.mask(text, account if isinstance(account, str) and account else None)
+    return SEPARATED_DIGITS.sub(log_tool_call.REDACTED, masked)[:MAX_RATIONALE]
+
+
+def max_budget() -> float:
+    try:
+        budget = float(os.environ.get("MAX_BUDGET_USD", DEFAULT_MAX_BUDGET_USD))
+    except ValueError:
+        return DEFAULT_MAX_BUDGET_USD
+    return budget if math.isfinite(budget) and budget > 0 else DEFAULT_MAX_BUDGET_USD
 
 
 def error_text(output: dict, result: dict | None) -> str | None:
@@ -61,6 +83,38 @@ def error_text(output: dict, result: dict | None) -> str | None:
     if output.get("is_error"):
         return f"claude reported an error ({output.get('subtype', 'unknown')})"
     return None
+
+
+def record(
+    db: Any, run: str, now: datetime, output: dict, result: dict | None,
+    status: str, error: str | None, model: str | None, cost: float, cost_estimated: bool,
+) -> None:  # fmt: skip
+    run_doc = db.collection("runs").document(run)
+    run_doc.set(
+        {
+            "ended_at": now, "status": status, "session_id": output.get("session_id"), "model": model,
+            "num_turns": output.get("num_turns"), "cost_usd": cost, "cost_estimated": cost_estimated,
+            "result": store.firestore_safe(result), "error": error,
+        },
+        merge=True,
+    )  # fmt: skip
+    stored = run_doc.get(retry=None, timeout=store.FIRESTORE_TIMEOUT_SECONDS).to_dict() or {}
+    account = store.fetch_config(db).get("agentic_account")
+    db.collection("public_runs").document(run).set(
+        {
+            "started_at": stored.get("started_at", now), "status": status, "model": model,
+            "actions": public_actions((result or {}).get("actions")),
+            "rationale": public_rationale((result or {}).get("rationale"), account),
+        }
+    )  # fmt: skip
+
+    problems = [message for condition, message in (
+        (stored.get("rh_ok") is not True, "no successful Robinhood call"),
+        (status != "ok", f"status {status}"),
+        (result is None, "missing structured_output"),
+    ) if condition]  # fmt: skip
+    if problems:
+        alert.send(f"Trading run {status}", f"Run {run}: {'; '.join(problems)}.")
 
 
 def main(
@@ -79,32 +133,14 @@ def main(
     model = os.environ.get("MODEL")
     now = clock()
 
-    db = make_client()
-    run_doc = db.collection("runs").document(run)
-    run_doc.set(
-        {
-            "ended_at": now, "status": status, "session_id": output.get("session_id"), "model": model,
-            "num_turns": output.get("num_turns"), "cost_usd": number(output.get("total_cost_usd")),
-            "result": store.firestore_safe(result), "error": error,
-        },
-        merge=True,
-    )  # fmt: skip
-    stored = run_doc.get(retry=None, timeout=store.FIRESTORE_TIMEOUT_SECONDS).to_dict() or {}
-    db.collection("public_runs").document(run).set(
-        {
-            "started_at": stored.get("started_at", now), "status": status, "model": model,
-            "actions": public_actions((result or {}).get("actions")),
-            "rationale": public_rationale((result or {}).get("rationale")),
-        }
-    )  # fmt: skip
-
-    problems = [message for condition, message in (
-        (stored.get("rh_ok") is not True, "no successful Robinhood call"),
-        (status != "ok", f"status {status}"),
-        (result is None, "missing structured_output"),
-    ) if condition]  # fmt: skip
-    if problems:
-        alert.send(f"Trading run {status}", f"Run {run}: {'; '.join(problems)}.")
+    reported_cost = number(output.get("total_cost_usd"))
+    # Without a reported cost, count the full budget so the daily cap still holds.
+    cost = reported_cost if reported_cost is not None else max_budget()
+    try:
+        record(make_client(), run, now, output, result, status, error, model, cost, reported_cost is None)
+    except Exception as exc:  # noqa: BLE001
+        alert.send("Trading run postflight failed", f"Run {run}: could not record the run ({type(exc).__name__}).")
+        return 1
     return 0
 
 

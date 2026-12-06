@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -8,12 +9,13 @@ from lib import alert, postflight
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "claude_result_ok.json"
 STARTED = datetime(2026, 11, 18, 15, 0, tzinfo=UTC)
+ACCOUNT = "900000001"
 ENDED = datetime(2026, 11, 18, 15, 2, tzinfo=UTC)
 
 
 class FakeSnapshot:
     def __init__(self, data):
-        self.data = data
+        self.data, self.exists = data, data is not None
 
     def to_dict(self):
         return self.data
@@ -24,6 +26,8 @@ class FakeDocument:
         self.db, self.path = db, path
 
     def get(self, retry=None, timeout=None):
+        if self.path in self.db.fail_reads:
+            raise RuntimeError("firestore down")
         return FakeSnapshot(self.db.docs.get(self.path))
 
     def set(self, data, merge=False):
@@ -39,8 +43,12 @@ class FakeCollection:
 
 
 class FakeDb:
-    def __init__(self, rh_ok=True):
-        self.docs = {"runs/run-1": {"started_at": STARTED, "status": "running", **({"rh_ok": True} if rh_ok else {})}}
+    def __init__(self, rh_ok=True, fail_reads=()):
+        self.fail_reads = set(fail_reads)
+        self.docs = {
+            "runs/run-1": {"started_at": STARTED, "status": "running", **({"rh_ok": True} if rh_ok else {})},
+            "control/config": {"enabled": True, "agentic_account": ACCOUNT},
+        }
 
     def collection(self, name):
         return FakeCollection(self, name)
@@ -156,3 +164,87 @@ def test_a_run_id_is_required(monkeypatch, tmp_path):
     monkeypatch.delenv("RUN_ID")
     with pytest.raises(SystemExit):
         postflight.main([str(output_file(tmp_path))], FakeDb, lambda: ENDED)
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        {"status": "ok"},
+        {"status": "ok", "actions": [], "rationale": None},
+        {"status": "ok", "actions": {}, "rationale": "x"},
+        {"status": ["ok"], "actions": [], "rationale": "x"},
+        {"status": {"ok": True}, "actions": [], "rationale": "x"},
+    ],
+)
+def test_incomplete_or_mistyped_results_are_errors(tmp_path, sent, result):
+    db = run(output_file(tmp_path, structured_output=result))
+    assert db.docs["runs/run-1"]["status"] == "error"
+    assert "missing structured_output" in sent[0][1]
+
+
+@pytest.mark.parametrize(
+    ("symbol", "kept"),
+    [("AAPL", True), ("BRK.B", True), ("900000001", False), ("aapl", False), ("TOOLONG", False), ("A1", False)],
+)
+def test_only_ticker_shaped_symbols_are_published(tmp_path, symbol, kept):
+    result = {"status": "ok", "actions": [{"symbol": symbol, "side": "buy", "notional_usd": 1}], "rationale": "x"}
+    db = run(output_file(tmp_path, structured_output=result))
+    assert bool(db.docs["public_runs/run-1"]["actions"]) is kept
+
+
+def test_the_schema_symbol_pattern_matches_the_public_rule():
+    pattern = json.loads((FIXTURE.parents[1] / "result.schema.json").read_text())["properties"]["actions"]["items"][
+        "properties"
+    ]["symbol"]["pattern"]
+    for symbol in ("AAPL", "BRK.B", "900000001", "aapl"):
+        assert bool(re.fullmatch(pattern.strip("^$"), symbol)) is bool(postflight.TICKER.fullmatch(symbol))
+
+
+@pytest.mark.parametrize(
+    "rationale",
+    ["Account 9000-0000-1 checked.", "Account 900 000 001 checked.", "Account 9.0.0.0.0.0.0.0.1 checked."],
+)
+def test_separated_account_digits_are_masked(tmp_path, rationale):
+    result = {"status": "ok", "actions": [], "rationale": rationale}
+    public = run(output_file(tmp_path, structured_output=result)).docs["public_runs/run-1"]["rationale"]
+    assert public == "Account [REDACTED] checked."
+
+
+def test_the_configured_account_is_masked_in_any_form(tmp_path):
+    db = FakeDb()
+    db.docs["control/config"]["agentic_account"] = "ACCT77"
+    result = {"status": "ok", "actions": [], "rationale": "Used ACCT77 today."}
+    public = run(output_file(tmp_path, structured_output=result), db).docs["public_runs/run-1"]["rationale"]
+    assert public == "Used [REDACTED] today."
+
+
+def test_short_numbers_in_the_rationale_are_kept(tmp_path):
+    result = {"status": "ok", "actions": [], "rationale": "Bought $2.50 of AAPL at 351.88 on 2026-12-07."}
+    public = run(output_file(tmp_path, structured_output=result)).docs["public_runs/run-1"]["rationale"]
+    assert public == result["rationale"]
+
+
+def test_a_reported_cost_is_not_marked_as_estimated(tmp_path):
+    stored = run(output_file(tmp_path)).docs["runs/run-1"]
+    assert stored["cost_estimated"] is False
+
+
+def test_a_missing_cost_counts_the_full_budget(tmp_path, monkeypatch):
+    monkeypatch.setenv("MAX_BUDGET_USD", "0.75")
+    stored = run(tmp_path / "missing.json").docs["runs/run-1"]
+    assert stored["cost_usd"] == 0.75
+    assert stored["cost_estimated"] is True
+
+
+def test_a_recording_failure_alerts_and_exits_1(tmp_path, sent):
+    db = FakeDb(fail_reads=["runs/run-1"])
+    assert postflight.main([str(output_file(tmp_path))], lambda: db, lambda: ENDED) == 1
+    assert sent == [("Trading run postflight failed", "Run run-1: could not record the run (RuntimeError).")]
+
+
+def test_a_client_failure_alerts_and_exits_1(tmp_path, sent):
+    def broken():
+        raise RuntimeError("no credentials")
+
+    assert postflight.main([str(output_file(tmp_path))], broken, lambda: ENDED) == 1
+    assert sent[0][0] == "Trading run postflight failed"

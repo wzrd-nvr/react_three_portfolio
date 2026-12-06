@@ -15,14 +15,15 @@ A guard checks every call before it runs. It denies calls for any account other 
 1. Call `get_accounts` and pick the one account with `agentic_allowed: true`. Use its `account_number` for every account-scoped call. Never use any other account. If Robinhood tools are unavailable or fail with an authentication error, stop and return `status: "rh_unavailable"`.
 2. Call `get_portfolio`, `get_equity_positions` and `get_equity_orders` for the Agentic account.
 3. Call `get_equity_quotes` once with every symbol you hold plus every symbol you are considering. Do this every run, even if you will not trade, because the public page values positions from these quotes.
-4. Apply the strategy to decide on zero or more orders.
-5. For each order, in this order:
+4. Call `get_equity_positions` again. The public page publishes position values only from a positions call made after the quotes.
+5. Apply the strategy to decide on zero or more orders.
+6. For each order, in this order:
    1. Call `get_equity_tradability` for the symbol.
    2. Call `get_equity_quotes` for the symbol again if more than four minutes have passed since the last quote.
    3. Call `review_equity_order`.
    4. If `order_checks` in the review is empty, call `place_equity_order` within four minutes, with exactly the same parameters as the review. Otherwise, do not place the order and say why in the rationale.
-6. If an order comes back needing approval in the Robinhood app, stop and return `status: "approval_required"`.
-7. Return the result.
+7. If an order comes back needing approval in the Robinhood app, stop and return `status: "approval_required"`.
+8. Return the result.
 
 ## Order rules
 

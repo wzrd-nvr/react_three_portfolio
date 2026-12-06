@@ -93,9 +93,9 @@ def test_an_open_market_with_everything_healthy_starts_the_run(environment):
     ],
     ids=["disabled", "enabled-not-boolean", "cost-cap", "weekend", "holiday", "robinhood-down"],
 )
-def test_skip_paths_record_the_reason_and_exit_1(db, now, connected, status):
+def test_skip_paths_record_the_reason_and_exit_3(db, now, connected, status):
     code, db = run(db, now, connected)
-    assert code == 1
+    assert code == preflight.SKIPPED == 3
     assert db.docs["runs/run-1"]["status"] == status
     assert db.docs["public_runs/run-1"] == {"started_at": now, "status": status, "actions": [], "rationale": "", "model": None}
 
@@ -175,3 +175,52 @@ def test_robinhood_health_fails_closed(monkeypatch, error):
 
     monkeypatch.setattr(subprocess, "run", broken)
     assert preflight.robinhood_connected() is False
+
+
+def test_a_client_failure_alerts_and_exits_1(environment):
+    def broken():
+        raise RuntimeError("no credentials")
+
+    assert preflight.main(broken, lambda: OPEN, lambda: True) == preflight.FAILED == 1
+    assert environment[0][0] == "Trading run error"
+
+
+@pytest.mark.parametrize("connected", [True, False])
+def test_a_failed_run_record_alerts_and_exits_1(environment, connected):
+    db = FakeDb()
+
+    def failing_set(self, data, merge=False):
+        raise RuntimeError("write failed")
+
+    original = FakeDocument.set
+    FakeDocument.set = failing_set
+    try:
+        code = preflight.main(lambda: db, lambda: OPEN, lambda: connected)
+    finally:
+        FakeDocument.set = original
+    assert code == 1
+    assert "could not record" in environment[-1][1]
+
+
+def test_an_error_exits_1_and_a_skip_exits_3():
+    assert run(FakeDb({"daily_cost_cap_usd": None}))[0] == 1
+    assert run(FakeDb({"enabled": False}))[0] == 3
+
+
+def test_a_run_that_never_finished_counts_its_budget(monkeypatch):
+    monkeypatch.setenv("MAX_BUDGET_USD", "1.0")
+    unfinished = [{"started_at": OPEN - timedelta(hours=1), "status": "running"}]
+    code, db = run(FakeDb(past_runs=unfinished))
+    assert code == 3
+    assert db.docs["runs/run-1"]["status"] == "skipped_cost_cap"
+
+
+def test_skipped_runs_without_a_cost_count_nothing():
+    skipped = [{"started_at": OPEN - timedelta(hours=1), "status": "market_closed"}] * 5
+    assert run(FakeDb(past_runs=skipped))[0] == 0
+
+
+@pytest.mark.parametrize("value", ["abc", "-1", "nan", "inf"])
+def test_an_unusable_budget_falls_back_to_the_default(monkeypatch, value):
+    monkeypatch.setenv("MAX_BUDGET_USD", value)
+    assert preflight.max_budget() == preflight.DEFAULT_MAX_BUDGET_USD

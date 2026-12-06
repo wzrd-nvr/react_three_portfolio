@@ -11,7 +11,7 @@
         "additionalProperties": false,
         "required": ["symbol", "side", "notional_usd"],
         "properties": {
-          "symbol": { "type": "string" },
+          "symbol": { "type": "string", "pattern": "^[A-Z]{1,5}(\\.[A-Z]{1,2})?$" },
           "side": { "enum": ["buy", "sell"] },
           "notional_usd": { "type": "number" },
           "order_id": { "type": "string" }
