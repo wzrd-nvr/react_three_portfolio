@@ -45,10 +45,9 @@ def use_review(session_id: str, tool_input: dict, clock: Callable[[], datetime])
         if index is None:
             raise Denied(NO_REVIEW)
         if is_sell(tool_input):
-            quotes = state.get("quotes", {})
-            if not limits.sell_within_position(tool_input, state.get("positions"), quotes, now):
+            if not limits.sell_within_position(tool_input, state.get("positions"), now):
                 raise Denied(OVER_POSITION)
-            limits.reduce_position(state["positions"], tool_input, quotes, now)
+            limits.reduce_position(state, tool_input, now)
         del state["reviews"][index]
 
     session_state.update(session_id, remove)
@@ -71,7 +70,7 @@ def check_order(
         raise Denied("the order could not be priced from a quote stored in the last 5 minutes")
     # Sells only reduce exposure, so they are capped by the position, not max_order_usd.
     if is_sell(tool_input):
-        if not limits.sell_within_position(tool_input, state.get("positions"), state.get("quotes", {}), now):
+        if not limits.sell_within_position(tool_input, state.get("positions"), now):
             raise Denied(OVER_POSITION)
     elif cost > limits.max_order_usd(config.get("max_order_usd")):
         raise Denied("the order is over the per-order limit")

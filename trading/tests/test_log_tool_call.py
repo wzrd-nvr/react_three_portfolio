@@ -597,3 +597,28 @@ def test_failed_or_malformed_position_calls_leave_the_state_alone(name, response
     extra = {"error": "boom"} if response is None else {"tool_response": response}
     run(event("get_equity_positions", name, tool_input={"account_number": ACCOUNT}, **extra))
     assert session_state.load("s1")["positions"]["AAPL"]["quantity"] == "1"
+
+
+@pytest.mark.parametrize(
+    ("available", "expected"),
+    [("0.3", "0.3"), ("0.5", "0.5"), ("2", "0.5"), (0.25, "0.25")],
+)
+def test_shares_available_for_sells_lowers_the_recorded_position(available, expected):
+    response = positions_payload({"symbol": "AAPL", "quantity": "0.5", "shares_available_for_sells": available})
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=response))
+    assert session_state.load("s1")["positions"]["AAPL"]["quantity"] == expected
+
+
+@pytest.mark.parametrize("available", ["0", "-1", "x", None, "NaN"])
+def test_no_or_unreadable_available_shares_records_nothing(available):
+    response = positions_payload({"symbol": "AAPL", "quantity": "0.5", "shares_available_for_sells": available})
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=response))
+    assert session_state.load("s1")["positions"] == {}
+
+
+def test_a_new_snapshot_subtracts_sales_already_allowed():
+    session_state.save("s1", {"sold": {"AAPL": "0.2"}})
+    response = positions_payload({"symbol": "AAPL", "quantity": "0.5"}, {"symbol": "MSFT", "quantity": "1"})
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=response))
+    held = session_state.load("s1")["positions"]
+    assert {symbol: entry["quantity"] for symbol, entry in held.items()} == {"AAPL": "0.3", "MSFT": "1"}

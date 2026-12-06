@@ -50,29 +50,39 @@ def held_shares(positions: Any, symbol: Any, now: datetime) -> Decimal | None:
     return positive_decimal(position.get("quantity"))
 
 
-def shares_sold(tool_input: dict, quotes: dict, now: datetime) -> Decimal | None:
-    """Shares a sell removes: its quantity, or its dollar amount at the session quote."""
-    if fields.ORDER_QUANTITY in tool_input:
-        return positive_decimal(tool_input.get(fields.ORDER_QUANTITY))
-    dollars = positive_decimal(tool_input.get(fields.ORDER_DOLLAR_AMOUNT))
-    price = fresh_quote_price(quotes.get(tool_input.get(fields.ORDER_SYMBOL)), now)
-    return dollars / price if dollars is not None and price is not None else None
-
-
-def sell_within_position(tool_input: dict, positions: Any, quotes: dict, now: datetime) -> bool:
+def sell_within_position(tool_input: dict, positions: Any, now: datetime) -> bool:
     held = held_shares(positions, tool_input.get(fields.ORDER_SYMBOL), now)
-    sold = shares_sold(tool_input, quotes, now)
+    sold = positive_decimal(tool_input.get(fields.ORDER_QUANTITY))
     return held is not None and sold is not None and sold <= held
 
 
-def reduce_position(positions: dict, tool_input: dict, quotes: dict, now: datetime) -> None:
-    """Take an allowed sell out of the recorded position, so a second sell cannot reuse it."""
+def reduce_position(state: dict, tool_input: dict, now: datetime) -> None:
+    """Take an allowed sell out of the recorded position and add it to the session's sales.
+
+    A later positions snapshot can still show shares whose sale has not filled, so
+    net_positions subtracts the sales again whenever a new snapshot is stored.
+    """
     symbol = tool_input[fields.ORDER_SYMBOL]
-    remaining = held_shares(positions, symbol, now) - shares_sold(tool_input, quotes, now)
+    shares = positive_decimal(tool_input[fields.ORDER_QUANTITY])
+    positions = state["positions"]
+    remaining = held_shares(positions, symbol, now) - shares
     if remaining > 0:
         positions[symbol] = {**positions[symbol], "quantity": format(remaining, "f")}
     else:
         del positions[symbol]
+    sold = state.setdefault("sold", {})
+    sold[symbol] = format(Decimal(sold.get(symbol, "0")) + shares, "f")
+
+
+def net_positions(snapshot: dict, sold: Any) -> dict:
+    """Subtract this session's allowed sales from a broker snapshot of held shares."""
+    net = {}
+    for symbol, entry in snapshot.items():
+        already_sold = positive_decimal(sold.get(symbol)) if isinstance(sold, dict) else None
+        remaining = Decimal(entry["quantity"]) - (already_sold or 0)
+        if remaining > 0:
+            net[symbol] = {**entry, "quantity": format(remaining, "f")}
+    return net
 
 
 def notional(tool_input: dict, quotes: dict, now: datetime) -> Decimal | None:
@@ -112,6 +122,8 @@ def order_shape_ok(tool_input: dict) -> bool:
         and side in fields.ORDER_SIDES
         and tool_input.get(fields.ORDER_MARKET_HOURS, fields.MARKET_HOURS_REGULAR) == fields.MARKET_HOURS_REGULAR
         and tool_input.get(fields.ORDER_TIME_IN_FORCE, fields.TIME_IN_FORCE_DAY) == fields.TIME_IN_FORCE_DAY
+        # A dollar sell's share count depends on the fill price, so sells must give quantity.
+        and not (side == "sell" and fields.ORDER_DOLLAR_AMOUNT in tool_input)
     )
 
 

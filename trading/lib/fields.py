@@ -128,6 +128,7 @@ PORTFOLIO_BUYING_POWER = ("buying_power", "buying_power")
 POSITIONS = ("data", "positions")
 POSITION_SYMBOL = "symbol"
 POSITION_QUANTITY = "quantity"
+POSITION_AVAILABLE_FOR_SELLS = "shares_available_for_sells"  # from the guide; unconfirmed
 POSITION_AVG_COST = "average_buy_price"
 
 # get_equity_orders response: data.orders[]. The Agentic account had no orders

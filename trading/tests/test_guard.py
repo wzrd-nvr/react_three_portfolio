@@ -594,8 +594,9 @@ def test_a_sell_above_the_buy_limit_is_allowed_within_the_position(slots):
     assert len(slots) == 1
 
 
-def test_a_dollar_sell_within_the_position_value_is_allowed():
-    assert place_sell(order(side="sell", dollar_amount="5.00"))[0] == 0
+def test_a_dollar_sell_is_denied_even_within_the_position(slots):
+    assert_denied(place_sell(order(side="sell", dollar_amount="5.00")), "unsupported")
+    assert slots == []
 
 
 def test_a_sell_of_the_whole_position_is_allowed_and_clears_it():
@@ -605,7 +606,7 @@ def test_a_sell_of_the_whole_position_is_allowed_and_clears_it():
 
 @pytest.mark.parametrize(
     ("tool_input", "quantity"),
-    [(sell(quantity="0.6"), "0.5"), (order(side="sell", dollar_amount="400.00"), "1")],
+    [(sell(quantity="0.6"), "0.5"), (sell(quantity="1.000001"), "1")],
 )
 def test_a_sell_larger_than_the_position_is_denied(slots, tool_input, quantity):
     assert_denied(place_sell(tool_input, quantity), "larger than the position")
@@ -675,3 +676,22 @@ def test_a_sell_is_checked_again_under_the_lock(monkeypatch, slots):
     monkeypatch.setattr(session_state, "update", concurrent_sell_first)
     assert_denied(run(event("place_equity_order", tool_input)), "larger than the position")
     assert slots == []
+
+
+def test_a_fresh_snapshot_cannot_restore_shares_already_sold(slots):
+    from hooks import log_tool_call
+
+    tool_input = sell(quantity="0.3")
+    assert place_sell(tool_input, quantity="0.5")[0] == 0
+    stale_snapshot = json.dumps({"data": {"positions": [{"symbol": "AAPL", "quantity": "0.5"}]}})
+    log_tool_call.update_session_state(
+        event("get_equity_positions", {"account_number": ACCOUNT}, hook_event_name="PostToolUse", tool_response=stale_snapshot),
+        NOW,
+    )
+    after_snapshot = session_state.load("s1")
+    assert after_snapshot["positions"]["AAPL"]["quantity"] == "0.2"
+    seed(tool_input, price="350.00")
+    fresh = session_state.load("s1")
+    session_state.save("s1", {**after_snapshot, "quotes": fresh["quotes"], "reviews": fresh["reviews"]})
+    assert_denied(run(event("place_equity_order", tool_input)), "larger than the position")
+    assert len(slots) == 1

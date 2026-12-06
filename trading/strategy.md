@@ -16,8 +16,10 @@ Use these values as given. Do not recalculate them. Use the run's quote (last tr
 If a symbol is missing from any of the three results, or a value is null, do not trade it.
 
 ## Order types
-- Buys and the VOO rebalance: dollar-based market orders, `type: "market"`, `dollar_amount`, `time_in_force: "gfd"`.
-- Satellite exits: sell the whole position by share count, `type: "market"`, `quantity` set to the full quantity from `get_equity_positions`, `time_in_force: "gfd"`.
+- Buys, including a VOO rebalance buy: dollar-based market orders, `type: "market"`, `dollar_amount`, `time_in_force: "gfd"`.
+- Every sell is by share count: `type: "market"`, `quantity`, `time_in_force: "gfd"`. The guard denies dollar-based sells.
+  - Satellite exits: `quantity` is the full quantity from `get_equity_positions`.
+  - A VOO rebalance sell: `quantity` is the dollar gap divided by the last trade price, rounded down to 6 decimal places.
 - Never place more than one order per symbol per run.
 
 ## Priority within a run
