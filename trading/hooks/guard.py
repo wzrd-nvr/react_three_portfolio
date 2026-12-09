@@ -20,6 +20,7 @@ except BaseException:
 
 REQUIRED_EVENT_FIELDS = ("session_id", "tool_use_id", "tool_name")
 NO_REVIEW = "no clear review from the last 5 minutes with identical parameters exists for this session"
+OVER_POSITION = "the sell is larger than the position recorded by get_equity_positions in this session"
 
 
 class Denied(Exception):
@@ -31,13 +32,22 @@ def require_live_trading(config: dict) -> None:
         raise Denied("dry run is on, so orders cannot be placed or cancelled")
 
 
+def is_sell(tool_input: dict) -> bool:
+    return tool_input.get(fields.ORDER_SIDE) == "sell"
+
+
 def use_review(session_id: str, tool_input: dict, clock: Callable[[], datetime]) -> None:
     """Remove the matching review under the state lock, so one review allows one order."""
 
     def remove(state: dict) -> None:
-        index = limits.matching_review(tool_input, state.get("reviews"), clock())
+        now = clock()
+        index = limits.matching_review(tool_input, state.get("reviews"), now)
         if index is None:
             raise Denied(NO_REVIEW)
+        if is_sell(tool_input):
+            if not limits.sell_within_position(tool_input, state.get("positions"), now):
+                raise Denied(OVER_POSITION)
+            limits.reduce_position(state, tool_input, now)
         del state["reviews"][index]
 
     session_state.update(session_id, remove)
@@ -58,7 +68,11 @@ def check_order(
     cost = limits.notional(tool_input, state.get("quotes", {}), now)
     if cost is None:
         raise Denied("the order could not be priced from a quote stored in the last 5 minutes")
-    if cost > limits.max_order_usd(config.get("max_order_usd")):
+    # Sells only reduce exposure, so they are capped by the position, not max_order_usd.
+    if is_sell(tool_input):
+        if not limits.sell_within_position(tool_input, state.get("positions"), now):
+            raise Denied(OVER_POSITION)
+    elif cost > limits.max_order_usd(config.get("max_order_usd")):
         raise Denied("the order is over the per-order limit")
     if not limits.symbol_allowed(tool_input[fields.ORDER_SYMBOL], config.get("allowed_symbols")):
         raise Denied("the symbol is not on the allowed list")

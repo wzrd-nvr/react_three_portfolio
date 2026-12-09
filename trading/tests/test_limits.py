@@ -95,7 +95,12 @@ def full_order(**overrides):
 
 @pytest.mark.parametrize(
     "overrides",
-    [{}, {"market_hours": "regular_hours"}, {"side": "sell"}, {"time_in_force": None}],
+    [
+        {},
+        {"market_hours": "regular_hours"},
+        {"side": "sell", "dollar_amount": None, "quantity": "1"},
+        {"time_in_force": None},
+    ],
 )
 def test_supported_orders_have_a_valid_shape(overrides):
     assert limits.order_shape_ok(full_order(**overrides)) is True
@@ -256,3 +261,76 @@ def test_account_fingerprints_hide_the_account():
 @pytest.mark.parametrize("account", [None, "", 900000001])
 def test_missing_accounts_have_no_fingerprint(account):
     assert limits.account_fingerprint(account) is None
+
+
+def positions(quantity="1", age_seconds=0, symbol="AAPL"):
+    return {symbol: {"quantity": quantity, "ts": (NOW - timedelta(seconds=age_seconds)).isoformat()}}
+
+
+def sell(**overrides):
+    return order(side="sell", **overrides)
+
+
+@pytest.mark.parametrize(
+    ("tool_input", "held", "expected"),
+    [
+        (sell(quantity="1"), positions("1"), True),
+        (sell(quantity="1.000001"), positions("1"), False),
+        (sell(dollar_amount="1.50"), positions("1"), False),
+        (sell(quantity="1"), positions("1", age_seconds=1800), True),
+        (sell(quantity="1"), positions("1", age_seconds=1801), False),
+        (sell(quantity="1"), positions("1", age_seconds=-1), False),
+        (sell(quantity="1"), positions("1", symbol="MSFT"), False),
+        (sell(quantity="1"), {}, False),
+        (sell(quantity="1"), None, False),
+        (sell(quantity="1"), {"AAPL": {"quantity": "1"}}, False),
+        (sell(quantity="1"), positions("0"), False),
+        (sell(quantity="0"), positions("1"), False),
+        (sell(quantity="x"), positions("1"), False),
+    ],
+)
+def test_sells_must_fit_inside_the_recorded_position(tool_input, held, expected):
+    assert limits.sell_within_position(tool_input, held, NOW) is expected
+
+
+def test_dollar_sells_have_an_invalid_shape():
+    assert limits.order_shape_ok(full_order(side="sell")) is False
+    assert limits.order_shape_ok(full_order(side="sell", dollar_amount=None, quantity="1")) is True
+
+
+def test_reducing_a_position_keeps_the_remainder_and_records_the_sale():
+    state = {"positions": positions("1")}
+    limits.reduce_position(state, sell(quantity="0.25"), NOW)
+    assert state["positions"]["AAPL"]["quantity"] == "0.75"
+    assert state["positions"]["AAPL"]["ts"] == NOW.isoformat()
+    assert state["sold"] == {"AAPL": "0.25"}
+
+
+def test_sales_add_up_across_sells():
+    state = {"positions": positions("1"), "sold": {"AAPL": "0.1"}}
+    limits.reduce_position(state, sell(quantity="0.25"), NOW)
+    assert state["sold"] == {"AAPL": "0.35"}
+
+
+def test_selling_the_whole_position_removes_it():
+    state = {"positions": positions("0.5")}
+    limits.reduce_position(state, sell(quantity="0.5"), NOW)
+    assert state["positions"] == {}
+    assert state["sold"] == {"AAPL": "0.5"}
+
+
+@pytest.mark.parametrize(
+    ("snapshot", "sold", "expected"),
+    [
+        (positions("1"), {"AAPL": "0.4"}, {"AAPL": "0.6"}),
+        (positions("1"), {"AAPL": "1"}, {}),
+        (positions("1"), {"AAPL": "2"}, {}),
+        (positions("1"), {"MSFT": "1"}, {"AAPL": "1"}),
+        (positions("1"), {}, {"AAPL": "1"}),
+        (positions("1"), None, {"AAPL": "1"}),
+        (positions("1"), {"AAPL": "x"}, {"AAPL": "1"}),
+    ],
+)
+def test_new_snapshots_subtract_the_sessions_sales(snapshot, sold, expected):
+    net = limits.net_positions(snapshot, sold)
+    assert {symbol: entry["quantity"] for symbol, entry in net.items()} == expected

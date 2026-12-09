@@ -11,6 +11,7 @@ TOOL_REVIEW = "review_equity_order"
 TOOL_PLACE = "place_equity_order"
 TOOL_CANCEL = "cancel_equity_order"
 TOOL_ORDERS = "get_equity_orders"
+TOOL_POSITIONS = "get_equity_positions"
 ALLOWED_TOOLS = frozenset(
     {
         "get_accounts",
@@ -28,6 +29,7 @@ ALLOWED_TOOLS = frozenset(
         "get_trade_approvals",
         "get_trade_approval_setting",
         "search",
+        "get_equity_technical_indicators",
         TOOL_REVIEW,
         TOOL_PLACE,
         TOOL_CANCEL,
@@ -126,6 +128,7 @@ PORTFOLIO_BUYING_POWER = ("buying_power", "buying_power")
 POSITIONS = ("data", "positions")
 POSITION_SYMBOL = "symbol"
 POSITION_QUANTITY = "quantity"
+POSITION_AVAILABLE_FOR_SELLS = "shares_available_for_sells"  # from the guide; unconfirmed
 POSITION_AVG_COST = "average_buy_price"
 
 # get_equity_orders response: data.orders[]. The Agentic account had no orders

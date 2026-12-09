@@ -571,3 +571,127 @@ def test_the_review_is_checked_again_with_a_fresh_clock_under_the_lock(slots):
     assert code == 2
     assert slots == []
     assert len(session_state.load("s1")["reviews"]) == 1
+
+
+def hold(quantity="1", age=timedelta(0), symbol="AAPL"):
+    state = session_state.load("s1")
+    positions = {symbol: {"quantity": quantity, "ts": (NOW - age).isoformat()}}
+    session_state.save("s1", {**state, "positions": positions})
+
+
+def sell(**overrides):
+    return order(**{"side": "sell", "dollar_amount": None, "quantity": "0.02", **overrides})
+
+
+def place_sell(tool_input, quantity="1", age=timedelta(0), price="350.00"):
+    seed(tool_input, price=price)
+    hold(quantity, age)
+    return run(event("place_equity_order", tool_input))
+
+
+def test_a_sell_above_the_buy_limit_is_allowed_within_the_position(slots):
+    assert place_sell(sell(quantity="0.02"))[0] == 0
+    assert len(slots) == 1
+
+
+def test_a_dollar_sell_is_denied_even_within_the_position(slots):
+    assert_denied(place_sell(order(side="sell", dollar_amount="5.00")), "unsupported")
+    assert slots == []
+
+
+def test_a_sell_of_the_whole_position_is_allowed_and_clears_it():
+    assert place_sell(sell(quantity="0.5"), quantity="0.5")[0] == 0
+    assert "AAPL" not in session_state.load("s1")["positions"]
+
+
+@pytest.mark.parametrize(
+    ("tool_input", "quantity"),
+    [(sell(quantity="0.6"), "0.5"), (sell(quantity="1.000001"), "1")],
+)
+def test_a_sell_larger_than_the_position_is_denied(slots, tool_input, quantity):
+    assert_denied(place_sell(tool_input, quantity), "larger than the position")
+    assert slots == []
+
+
+def test_a_sell_without_a_recorded_position_is_denied(slots):
+    tool_input = sell()
+    seed(tool_input, price="350.00")
+    assert_denied(run(event("place_equity_order", tool_input)), "larger than the position")
+    assert slots == []
+
+
+def test_a_position_older_than_thirty_minutes_is_denied(slots):
+    assert_denied(place_sell(sell(), age=timedelta(minutes=30, seconds=1)), "larger than the position")
+    assert place_sell(sell(), age=timedelta(minutes=30))[0] == 0
+
+
+def test_a_position_for_another_symbol_does_not_cover_the_sell(slots):
+    tool_input = sell()
+    seed(tool_input, price="350.00")
+    hold("5", symbol="MSFT")
+    assert_denied(run(event("place_equity_order", tool_input)), "larger than the position")
+
+
+def test_an_allowed_sell_reduces_the_position_so_it_cannot_be_sold_twice(slots):
+    tool_input = sell(quantity="0.3")
+    assert place_sell(tool_input, quantity="0.5")[0] == 0
+    assert session_state.load("s1")["positions"]["AAPL"]["quantity"] == "0.2"
+    seed(tool_input, price="350.00")
+    state = session_state.load("s1")
+    session_state.save("s1", {**state, "positions": {"AAPL": {"quantity": "0.2", "ts": NOW.isoformat()}}})
+    assert_denied(run(event("place_equity_order", tool_input)), "larger than the position")
+    assert len(slots) == 1
+
+
+def test_a_buy_is_still_capped_by_the_order_limit(slots):
+    tool_input = order(dollar_amount="2.01")
+    seed(tool_input)
+    hold("100")
+    assert_denied(run(event("place_equity_order", tool_input)), "per-order limit")
+    assert slots == []
+
+
+def test_a_sell_still_needs_a_review_and_a_daily_slot(monkeypatch):
+    tool_input = sell()
+    session_state.save("s1", {"quotes": {"AAPL": {"price": "350.00", "ts": NOW.isoformat()}}})
+    hold("1")
+    assert_denied(run(event("place_equity_order", tool_input)), "review")
+    monkeypatch.setattr(order_counter, "reserve", lambda *_: False)
+    assert_denied(place_sell(tool_input), "daily")
+
+
+def test_a_sell_is_checked_again_under_the_lock(monkeypatch, slots):
+    tool_input = sell(quantity="0.3")
+    seed(tool_input, price="350.00")
+    hold("0.5")
+    original_update = session_state.update
+
+    def concurrent_sell_first(session_id, mutate):
+        def shrink_then_mutate(state):
+            state["positions"]["AAPL"]["quantity"] = "0.1"
+            mutate(state)
+
+        original_update(session_id, shrink_then_mutate)
+
+    monkeypatch.setattr(session_state, "update", concurrent_sell_first)
+    assert_denied(run(event("place_equity_order", tool_input)), "larger than the position")
+    assert slots == []
+
+
+def test_a_fresh_snapshot_cannot_restore_shares_already_sold(slots):
+    from hooks import log_tool_call
+
+    tool_input = sell(quantity="0.3")
+    assert place_sell(tool_input, quantity="0.5")[0] == 0
+    stale_snapshot = json.dumps({"data": {"positions": [{"symbol": "AAPL", "quantity": "0.5"}]}})
+    log_tool_call.update_session_state(
+        event("get_equity_positions", {"account_number": ACCOUNT}, hook_event_name="PostToolUse", tool_response=stale_snapshot),
+        NOW,
+    )
+    after_snapshot = session_state.load("s1")
+    assert after_snapshot["positions"]["AAPL"]["quantity"] == "0.2"
+    seed(tool_input, price="350.00")
+    fresh = session_state.load("s1")
+    session_state.save("s1", {**after_snapshot, "quotes": fresh["quotes"], "reviews": fresh["reviews"]})
+    assert_denied(run(event("place_equity_order", tool_input)), "larger than the position")
+    assert len(slots) == 1

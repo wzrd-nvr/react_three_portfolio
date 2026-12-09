@@ -557,3 +557,68 @@ def test_nothing_to_publish_makes_no_commit():
     db = run(event("get_portfolio", tool_input={"account_number": "900000002"},
                    tool_response=fixture_text("get_portfolio")), config_db())  # fmt: skip
     assert db.commits == 0
+
+
+def positions_payload(*positions):
+    return json.dumps({"data": {"positions": list(positions)}})
+
+
+def test_positions_are_recorded_for_the_guard():
+    response = positions_payload({"symbol": "AAPL", "quantity": "0.5"}, {"symbol": "MSFT", "quantity": "2"})
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=response))
+    held = session_state.load("s1")["positions"]
+    assert {symbol: entry["quantity"] for symbol, entry in held.items()} == {"AAPL": "0.5", "MSFT": "2"}
+    assert all(entry["ts"] for entry in held.values())
+
+
+def test_the_latest_positions_replace_earlier_ones():
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT},
+              tool_response=positions_payload({"symbol": "AAPL", "quantity": "1"})))  # fmt: skip
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=positions_payload()))
+    assert session_state.load("s1")["positions"] == {}
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [{"symbol": "", "quantity": "1"}, {"symbol": "AAPL", "quantity": "0"}, {"symbol": "AAPL"}, {"quantity": "1"}, "AAPL"],
+)
+def test_unusable_positions_are_not_recorded(entry):
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=positions_payload(entry)))
+    assert session_state.load("s1")["positions"] == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "response"),
+    [("PostToolUseFailure", None), ("PostToolUse", json.dumps({"data": {"positions": "none"}}))],
+)
+def test_failed_or_malformed_position_calls_leave_the_state_alone(name, response):
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT},
+              tool_response=positions_payload({"symbol": "AAPL", "quantity": "1"})))  # fmt: skip
+    extra = {"error": "boom"} if response is None else {"tool_response": response}
+    run(event("get_equity_positions", name, tool_input={"account_number": ACCOUNT}, **extra))
+    assert session_state.load("s1")["positions"]["AAPL"]["quantity"] == "1"
+
+
+@pytest.mark.parametrize(
+    ("available", "expected"),
+    [("0.3", "0.3"), ("0.5", "0.5"), ("2", "0.5"), (0.25, "0.25")],
+)
+def test_shares_available_for_sells_lowers_the_recorded_position(available, expected):
+    response = positions_payload({"symbol": "AAPL", "quantity": "0.5", "shares_available_for_sells": available})
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=response))
+    assert session_state.load("s1")["positions"]["AAPL"]["quantity"] == expected
+
+
+@pytest.mark.parametrize("available", ["0", "-1", "x", None, "NaN"])
+def test_no_or_unreadable_available_shares_records_nothing(available):
+    response = positions_payload({"symbol": "AAPL", "quantity": "0.5", "shares_available_for_sells": available})
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=response))
+    assert session_state.load("s1")["positions"] == {}
+
+
+def test_a_new_snapshot_subtracts_sales_already_allowed():
+    session_state.save("s1", {"sold": {"AAPL": "0.2"}})
+    response = positions_payload({"symbol": "AAPL", "quantity": "0.5"}, {"symbol": "MSFT", "quantity": "1"})
+    run(event("get_equity_positions", tool_input={"account_number": ACCOUNT}, tool_response=response))
+    held = session_state.load("s1")["positions"]
+    assert {symbol: entry["quantity"] for symbol, entry in held.items()} == {"AAPL": "0.3", "MSFT": "1"}
