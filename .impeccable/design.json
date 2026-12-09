@@ -1,0 +1,513 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T22:29:37.083495+00:00",
+  "title": "Design System: Angel Nivar",
+  "extensions": {
+    "colorMeta": {
+      "gold": {
+        "role": "primary",
+        "displayName": "Observatory Gold",
+        "canonical": "oklch(76.7% 0.139 91.1)",
+        "tonalRamp": [
+          "#130900",
+          "#342400",
+          "#584200",
+          "#806200",
+          "#a78500",
+          "#c8ab57",
+          "#e6cf8e",
+          "#ffeeb9"
+        ]
+      },
+      "gold-deep": {
+        "role": "primary",
+        "displayName": "Tarnished Brass",
+        "canonical": "oklch(65.1% 0.109 90.0)",
+        "tonalRamp": [
+          "#120a00",
+          "#312500",
+          "#554306",
+          "#7b6318",
+          "#a28636",
+          "#c3ac6e",
+          "#e2d09e",
+          "#fdeec5"
+        ]
+      },
+      "cream": {
+        "role": "primary",
+        "displayName": "Parchment Cream",
+        "canonical": "oklch(97.9% 0.031 92.9)",
+        "tonalRamp": [
+          "#0d0b06",
+          "#29261d",
+          "#494538",
+          "#6b6655",
+          "#8f8975",
+          "#b3ae9d",
+          "#d5d1c3",
+          "#f2eee3"
+        ]
+      },
+      "emerald": {
+        "role": "secondary",
+        "displayName": "Signal Emerald",
+        "canonical": "oklch(81.0% 0.214 151.8)",
+        "tonalRamp": [
+          "#001300",
+          "#003402",
+          "#005912",
+          "#008124",
+          "#00a941",
+          "#45cb76",
+          "#89eaa4",
+          "#b7ffcb"
+        ]
+      },
+      "coral": {
+        "role": "secondary",
+        "displayName": "Signal Coral",
+        "canonical": "oklch(71.2% 0.181 22.8)",
+        "tonalRamp": [
+          "#200001",
+          "#4b090e",
+          "#7b1e23",
+          "#ae3439",
+          "#de5456",
+          "#fb8783",
+          "#ffb3ae",
+          "#ffd7d2"
+        ]
+      },
+      "github": {
+        "role": "tertiary",
+        "displayName": "Borrowed GitHub Blue",
+        "canonical": "oklch(54.8% 0.214 262.6)",
+        "tonalRamp": [
+          "#00062b",
+          "#04205d",
+          "#143d94",
+          "#265ccf",
+          "#4180ff",
+          "#73abff",
+          "#a1d0ff",
+          "#c8efff"
+        ]
+      },
+      "linkedin": {
+        "role": "tertiary",
+        "displayName": "Borrowed LinkedIn Blue",
+        "canonical": "oklch(54.6% 0.130 242.3)",
+        "tonalRamp": [
+          "#000c1d",
+          "#002945",
+          "#034971",
+          "#156ca1",
+          "#3691ce",
+          "#71b6ea",
+          "#a1d8ff",
+          "#c9f5ff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Moonlit Ink",
+        "canonical": "oklch(87.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "silver": {
+        "role": "neutral",
+        "displayName": "Sextant Silver",
+        "canonical": "oklch(80.8% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Dusk Gray",
+        "canonical": "oklch(70.6% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint Star Gray",
+        "canonical": "oklch(63.3% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Graphite Hairline",
+        "canonical": "oklch(32.1% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Ledger Rule",
+        "canonical": "oklch(25.2% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "space": {
+        "role": "neutral",
+        "displayName": "Void Black",
+        "canonical": "oklch(0.0% 0.000 0.0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Observatory Night",
+        "canonical": "oklch(18.2% 0.046 271.6)",
+        "tonalRamp": [
+          "#090b12",
+          "#222633",
+          "#3f4457",
+          "#5e657d",
+          "#7f88a4",
+          "#a5adc5",
+          "#cad0e5",
+          "#e9eeff"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Instrument Case",
+        "canonical": "oklch(22.2% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "surface-deep": {
+        "role": "neutral",
+        "displayName": "Vault Black",
+        "canonical": "oklch(15.4% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Chart Table",
+        "canonical": "oklch(17.8% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#454545",
+          "#666666",
+          "#898989",
+          "#aeaeae",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The name on the hero and globe pages."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One centered gold page headline per page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Project and education card titles."
+      },
+      "title-panel": {
+        "displayName": "Title, panel",
+        "purpose": "Data panel titles and the primary button label."
+      },
+      "body-lead": {
+        "displayName": "Body, lead",
+        "purpose": "About and Resume prose in the 800px column."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Card descriptions, form fields, general copy."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Trading stat values, colored by sign."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase stat labels inside data panels."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out-quart",
+        "value": "cubic-bezier(0.25, 1, 0.5, 1)",
+        "purpose": "Theme token; the intended easing for interactive transitions."
+      },
+      {
+        "name": "duration-control",
+        "value": "200ms-300ms",
+        "purpose": "Buttons, menu items, dropdown open/close."
+      },
+      {
+        "name": "duration-media",
+        "value": "500ms",
+        "purpose": "Media zoom on card hover, banner entrance."
+      },
+      {
+        "name": "animate-float",
+        "value": "float 4s ease-in-out infinite",
+        "purpose": "Slow 15px vertical drift of the globe-page name."
+      },
+      {
+        "name": "animate-fade-in-up",
+        "value": "fade-in-up 2s ease-out",
+        "purpose": "Entrance of the globe-page tagline."
+      },
+      {
+        "name": "animate-pulse-soft",
+        "value": "pulse-soft 4s ease-in-out infinite",
+        "purpose": "Gentle opacity breathing of the tagline."
+      },
+      {
+        "name": "animate-scroll-down",
+        "value": "scroll-down 2s infinite",
+        "purpose": "Scroll cue chevron on the hero."
+      },
+      {
+        "name": "backdrop-blur-panel",
+        "value": "blur(10px)",
+        "purpose": "Floating menus and glass panels (hero uses 8px)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single gold action on a page (Send Message, Download Resume).",
+      "html": "<button class=\"ds-btn-primary\">Send Message</button>",
+      "css": ".ds-btn-primary { background: var(--color-gold, #d4af37); color: var(--color-space, #000000); font-family: 'Roboto Mono', monospace; font-size: 1.1rem; font-weight: 700; padding: 16px 32px; border: none; border-radius: 5px; cursor: pointer; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-btn-primary:hover { background: var(--color-gold-deep, #a98c37); } .ds-btn-primary:active { } .ds-btn-primary:focus-visible { outline: none; } .ds-btn-primary:disabled { background: #7d6b2e; cursor: not-allowed; transform: none; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Gold-stroked link button for project Live Demo and GitHub links.",
+      "html": "<a class=\"ds-btn-outline\" href=\"#\">Live Demo</a>",
+      "css": ".ds-btn-outline { display: inline-block; background: transparent; color: var(--color-gold, #d4af37); font-family: 'Roboto Mono', monospace; font-weight: 700; padding: 8px 12px; border: 1px solid var(--color-gold, #d4af37); border-radius: 5px; text-decoration: none; cursor: pointer; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1), color 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-btn-outline:hover, .ds-btn-outline:focus-visible { background: var(--color-gold, #d4af37); color: var(--color-space, #000000); outline: none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ink-stroked button for non-primary form actions (Save Draft, Clear Form).",
+      "html": "<button class=\"ds-btn-secondary\">Save Draft</button>",
+      "css": ".ds-btn-secondary { background: transparent; color: var(--color-ink, #d4d4d4); font-family: 'Roboto Mono', monospace; font-size: 1rem; padding: 16px 24px; border: 1px solid var(--color-ink, #d4d4d4); border-radius: 5px; cursor: pointer; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-btn-secondary:hover { background: var(--color-line, #333333); } .ds-btn-secondary:focus-visible { outline: none; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Contact form field with a label above and a gold focus ring.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Name</span><input class=\"ds-field-input\" type=\"text\" placeholder=\"Your Name\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: 'Roboto Mono', monospace; } .ds-field-label { font-size: 1.1rem; font-weight: 700; color: var(--color-ink, #d4d4d4); } .ds-field-input { font-family: inherit; font-size: 1rem; color: var(--color-ink, #d4d4d4); background: var(--color-surface, #1b1b1b); border: 1px solid var(--color-line, #333333); border: none; border-radius: 5px; padding: 16px; transition: box-shadow 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-field-input::placeholder { color: var(--color-muted, #a0a0a0); } .ds-field-input:focus, .ds-field-input:focus-visible { border-color: var(--color-gold, #d4af37); outline: 1px solid var(--color-gold, #d4af37); outline: none; }"
+    },
+    {
+      "name": "Orbit Navigation (label layer)",
+      "kind": "nav",
+      "refersTo": "orbit-nav",
+      "description": "The HTML link layer of the brass orbit wheel: plain labels over the 3D orbs, gold for the current page. The wheel itself is a 3D scene and is not reproduced here.",
+      "html": "<nav class=\"ds-orbit\" aria-label=\"Site\"><a class=\"ds-orbit-link\" href=\"#\">Home</a><a class=\"ds-orbit-link\" aria-current=\"page\" href=\"#\">About</a><a class=\"ds-orbit-link\" href=\"#\">Projects</a><a class=\"ds-orbit-link\" href=\"#\">Goals</a></nav>",
+      "css": ".ds-orbit { display: flex; gap: 32px; font-family: 'Roboto Mono', monospace; font-size: 1rem; } .ds-orbit-link { color: var(--color-cream, #fff8e1); text-decoration: none; text-underline-offset: 4px; transition: color 200ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-orbit-link:hover, .ds-orbit-link:focus-visible { text-decoration: underline; outline: none; } .ds-orbit-link[aria-current=page] { color: var(--color-gold, #d4af37); }"
+    },
+    {
+      "name": "Tech Chip",
+      "kind": "chip",
+      "refersTo": "chip-tech",
+      "description": "Static technology tag on project cards and the project dialog.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip-tech\">Python</span><span class=\"ds-chip-tech\">Flask</span><span class=\"ds-chip-tech\">+2 more</span></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; font-family: 'Roboto Mono', monospace; font-size: 0.9rem; } .ds-chip-tech { display: inline-block; padding: 4px 10px; border-radius: 5px; background: transparent; border: 1px solid var(--color-line, #333333); color: var(--color-ink, #d4d4d4); }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "chip-status-online",
+      "description": "Agent online/offline indicator on the Trading header, emerald or coral.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill ds-pill-online\">Agent online</span><span class=\"ds-pill ds-pill-offline\">Agent offline</span></div>",
+      "css": ".ds-pills { display: flex; gap: 12px; font-family: 'Roboto Mono', monospace; } .ds-pill { display: inline-block; border-radius: 9999px; border: 1px solid currentColor; padding: 0.3rem 12px; font-size: 0.85rem; background: transparent; } .ds-pill-online { color: var(--color-emerald, #00e676); } .ds-pill-offline { color: var(--color-coral, #ff6b6b); }"
+    },
+    {
+      "name": "Project Card",
+      "kind": "card",
+      "refersTo": "card-project",
+      "description": "Media-topped project card that lifts with a gold glow on hover.",
+      "html": "<article class=\"ds-card-project\" tabindex=\"0\"><div class=\"ds-card-media\"></div><div class=\"ds-card-body\"><h3 class=\"ds-card-title\">Video Surveillance</h3><p class=\"ds-card-text\">Object detection over live camera feeds with a lightweight review interface.</p><div class=\"ds-card-links\"><a class=\"ds-card-link\" href=\"#\">GitHub</a></div></div></article>",
+      "css": ".ds-card-project { display: flex; flex-direction: column; max-width: 360px; overflow: hidden; background: var(--color-surface, #1b1b1b); border: 1px solid rgba(212, 175, 55, 0.15); border-radius: 10px; font-family: 'Roboto Mono', monospace; transition: border-color 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-card-project:hover, .ds-card-project:focus-visible { border-color: rgba(212, 175, 55, 0.4); outline: none; } .ds-card-media { height: 160px; background: linear-gradient(to bottom, rgba(0,0,0,0) 70%, rgba(0,0,0,0.8) 100%), radial-gradient(circle at 30% 40%, #0b1026, #000000); } .ds-card-body { padding: 24px; display: flex; flex-direction: column; } .ds-card-title { position: relative; margin: 0 0 16px; font-size: 1.6rem; font-weight: 700; color: var(--color-gold, #d4af37); } .ds-card-title::after { content: ''; position: absolute; left: 0; bottom: -8px; width: 40px; height: 3px; background: var(--color-gold, #d4af37); } .ds-card-text { margin: 0 0 16px; line-height: 1.6; color: var(--color-ink, #d4d4d4); } .ds-card-links { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 16px; } .ds-card-link { display: inline-block; padding: 8px 12px; border: 1px solid var(--color-gold, #d4af37); border-radius: 5px; color: var(--color-gold, #d4af37); font-weight: 700; text-decoration: none; transition: background 300ms cubic-bezier(0.25, 1, 0.5, 1), color 300ms cubic-bezier(0.25, 1, 0.5, 1); } .ds-card-link:hover, .ds-card-link:focus-visible { background: var(--color-gold, #d4af37); color: var(--color-space, #000000); outline: none; }"
+    },
+    {
+      "name": "Trading Stat Panel",
+      "kind": "custom",
+      "refersTo": "panel-data",
+      "description": "Signature data readout: uppercase faint label over a sign-colored numeral.",
+      "html": "<div class=\"ds-stats\"><div class=\"ds-panel-data\"><div class=\"ds-stat-label\">Equity</div><div class=\"ds-stat-value\">$1,042.18</div></div><div class=\"ds-panel-data\"><div class=\"ds-stat-label\">Day P/L</div><div class=\"ds-stat-value ds-up\">+$12.40</div></div><div class=\"ds-panel-data\"><div class=\"ds-stat-label\">Unrealized</div><div class=\"ds-stat-value ds-down\">-$3.15</div></div></div>",
+      "css": ".ds-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; font-family: 'Roboto Mono', monospace; } .ds-panel-data { background: var(--color-panel, #111111); border: 1px solid var(--color-line, #333333); border-radius: 10px; padding: 20px 24px; } .ds-stat-label { margin-bottom: 0.4rem; font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-faint, #8a8a8a); } .ds-stat-value { font-size: 1.5rem; color: var(--color-ink, #d4d4d4); } .ds-up { color: var(--color-emerald, #00e676); } .ds-down { color: var(--color-coral, #ff6b6b); }"
+    },
+    {
+      "name": "Flat Panel",
+      "kind": "card",
+      "refersTo": "panel-flat",
+      "description": "Flat dark panel with a gold hairline; no blur, no shadow.",
+      "html": "<section class=\"ds-panel-flat\"><h2 class=\"ds-panel-flat-title\">Contact Me</h2><p class=\"ds-panel-flat-text\">Fill out the form below or reach out by <a href=\"#\">email</a>.</p></section>",
+      "css": ".ds-panel-flat { max-width: 640px; padding: 48px; background: rgba(17, 17, 17, 0.9); border: 1px solid rgba(212, 175, 55, 0.2); border-radius: 10px; font-family: 'Roboto Mono', monospace; text-align: center; } .ds-panel-flat-title { margin: 0 0 24px; font-size: 3rem; font-weight: 700; color: var(--color-gold, #d4af37); } .ds-panel-flat-text { margin: 0; font-size: 1.2rem; line-height: 1.6; color: var(--color-ink, #d4d4d4); } .ds-panel-flat-text a { color: var(--color-gold, #d4af37); text-decoration: none; } .ds-panel-flat-text a:hover, .ds-panel-flat-text a:focus-visible { text-decoration: underline; outline: none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Gilded Observatory",
+    "overview": "The night sky seen through brass instruments. Gold is the instrument, space is the subject. Every surface is a dark field, and gold appears where a hand-made instrument would: the rim of a panel, the title engraved on it, the knob you turn. The content (projects, data, the live trading feed) sits inside those instruments like the stars sit inside the eyepiece. The direction is realism and minimalism. Real imagery does the atmospheric work: NASA's star map and Blue Marble Earth, Hevelius's engravings, the actual sky and sunlight for the visitor's time and place. The interface around it is reduced to what an instrument needs, so decoration added on top of the imagery (glass cards, glows, floating titles, per-link colours) has been retired.\n\nDensity is moderate and calm. Pages are single centered columns with generous vertical air, a gold headline at the top, and dark translucent panels carrying the content. Type is entirely monospace, which keeps the instrument-readout feel and makes numbers align without effort. Motion comes from the real world (the sky's orientation, the Earth's turn, the sun's terminator) and from one authored moment per interaction; nothing loops for decoration.\n\nThe backdrop is a site-wide 3D celestial sphere: NASA SVS star imagery, d3-celestial stick figures and Stellarium constellation art in faint gold, with Johannes Hevelius's 1690 engravings for Orion, Ursa Major, Cygnus, Scorpius and Leo. It is oriented to the visitor's real sky for their time and an approximate location, with gentle pointer and scroll parallax. Pages sit on a 50% black scrim over it. It is the subject the instruments look at, so it stays dim and never competes with content.",
+    "keyCharacteristics": [
+      "Gold on near-black; gold is an accent and an edge, never a fill for large areas.",
+      "One typeface family (Roboto Mono) for every role.",
+      "Real imagery for atmosphere; flat dark surfaces with a gold hairline for content.",
+      "Two signal colors (emerald, coral) reserved for state and data direction.",
+      "Gently rounded corners (5px controls, 10px containers).",
+      "Decelerating motion; nothing bounces or loops for decoration."
+    ],
+    "rules": [
+      {
+        "name": "The Instrument Rule",
+        "body": "Gold marks edges, titles and the one primary action. If gold covers more than a thin border, a headline, or a single button on a screen, it has stopped being an instrument and become wallpaper.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signal Pair Rule",
+        "body": "Emerald and coral mean up/down, on/off, buy/sell. Don't use them for decoration or category color; their meaning depends on scarcity.",
+        "section": "colors"
+      },
+      {
+        "name": "The Legible Dark Rule",
+        "body": "Secondary and placeholder text uses `muted` or `faint`, which both clear 4.5:1 on the dark surfaces. Don't reach for an ad hoc gray.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Typeface Rule",
+        "body": "Everything is Roboto Mono. Don't introduce a sans or serif, and don't use the default sans stack on controls.",
+        "section": "typography"
+      },
+      {
+        "name": "The Quiet Tracking Rule",
+        "body": "Letter-spacing is reserved for the tiny uppercase label (0.05em). Body and headline text keep default tracking.",
+        "section": "typography"
+      },
+      {
+        "name": "The Real Light Rule",
+        "body": "Light, shadow and reflection belong to things that exist in 3D (the Earth, the sky, the brass instrument). Flat interface elements get a surface and a hairline, not glows, halos or decorative blur.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Two Radii Rule",
+        "body": "Controls take 5px, containers take 10px. A new radius needs a reason the existing ones can't cover.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep gold to edges, titles and the single primary action (The Instrument Rule).",
+      "Do use the `ease-out-quart` token (cubic-bezier(0.25, 1, 0.5, 1)) for interactive transitions, 200-300ms for controls and 500ms for media.",
+      "Do use `muted` for placeholders and secondary text and `faint` for labels inside data panels; both meet 4.5:1 contrast on the dark surfaces.",
+      "Do reserve emerald and coral for state and sign (The Signal Pair Rule).",
+      "Do let real imagery carry the atmosphere, and keep interface elements flat: a dark surface and a hairline (The Real Light Rule).",
+      "Do keep every new color and radius inside the `@theme` tokens in `src/index.css`, extending the theme when something is missing.",
+      "Do keep the constellation sky dim and behind content; it is the subject, not a layer that competes with panels.",
+      "Do credit every piece of real imagery where it appears (NASA, Stellarium/Johan Meuris, Hevelius via Wikimedia Commons)."
+    ],
+    "donts": [
+      "Don't use gradient text; headlines are solid gold.",
+      "Don't add letter-spacing to body or headline text; only the 0.8rem uppercase label is tracked.",
+      "Don't use bounce or elastic easing, or overshooting springs; motion decelerates and settles.",
+      "Don't use ad hoc grays for secondary or placeholder text.",
+      "Don't introduce a second typeface or fall back to the default sans on controls.",
+      "Don't use gold as a large background fill.",
+      "Don't add glass cards, glows, box shadows, decorative text shadows or looping decorative animation; they are the retired look.",
+      "Don't give links or controls their own colours; gold marks the current or primary item and everything else stays neutral."
+    ]
+  }
+}

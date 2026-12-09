@@ -4,9 +4,9 @@
   --font-mono: 'Roboto Mono', monospace;
 
   --color-gold: #d4af37;
-  --color-gold-bright: #ffd700;
   --color-gold-deep: #a98c37;
   --color-cream: #fff8e1;
+  --color-brass: #c39b48;
 
   --color-ink: #d4d4d4;
   --color-silver: #c0c0c0;
@@ -16,7 +16,6 @@
   --color-faint: #8a8a8a;
 
   --color-space: #000000;
-  --color-space-deep: #050510;
   --color-night: #0b1026;
   --color-surface: #1b1b1b;
   --color-surface-deep: #0c0c0c;
@@ -27,41 +26,17 @@
   --color-github: #2464eb;
   --color-linkedin: #0077b5;
 
-  --animate-float: float 4s ease-in-out infinite;
-  --animate-fade-in-up: fade-in-up 2s ease-out;
-  --animate-pulse-soft: pulse-soft 4s ease-in-out infinite;
-  --animate-scroll-down: scroll-down 2s infinite;
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-15px); }
+  --animate-ray-drift: ray-drift 18s ease-in-out infinite alternate;
+
+  @keyframes ray-drift {
+    from { transform: rotate(-2.5deg); }
+    to { transform: rotate(2.5deg); }
   }
 
-  @keyframes fade-in-up {
-    from { opacity: 0; transform: translateY(30px); }
-    to { opacity: 0.9; transform: translateY(0); }
-  }
 
-  @keyframes pulse-soft {
-    0%, 100% { opacity: 0.9; }
-    50% { opacity: 0.7; }
-  }
 
-  @keyframes scroll-down {
-    0% { opacity: 0; transform: rotate(45deg) translate(-5px, -5px); }
-    50% { opacity: 1; }
-    100% { opacity: 0; transform: rotate(45deg) translate(5px, 5px); }
-  }
-}
-
-@keyframes star-drift {
-  from { transform: translateY(0); }
-  to { transform: translateY(-2000px); }
-}
-
-@keyframes item-float {
-  0%, 100% { transform: translateY(var(--float-min)) scale(1); }
-  50% { transform: translateY(var(--float-max)) scale(1.05); }
 }
 
 @layer base {
@@ -71,6 +46,10 @@
 
   body {
     @apply bg-space font-mono text-ink overflow-x-hidden;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   section {
